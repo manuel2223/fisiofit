@@ -4,7 +4,9 @@ const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
 const validate = require('../middleware/validateMiddleware');
 const AdminUseCases = require('../../2_application/use_cases/admin/AdminUseCases');
+const AgendaUseCases = require('../../2_application/use_cases/citas/AgendaUseCases');
 const AdminRepository = require('../../4_infrastructure/persistence/AdminRepository');
+const AgendaRepository = require('../../4_infrastructure/persistence/AgendaRepository');
 const {
   crearFisioSchema,
   actualizarUsuarioSchema,
@@ -12,6 +14,7 @@ const {
   ejercicioOficialSchema,
   categoriaSchema
 } = require('../validators/adminSchemas');
+const { bloqueoAgendaSchema } = require('../validators/agendaSchemas');
 
 router.use(authMiddleware, adminMiddleware);
 
@@ -176,6 +179,46 @@ router.delete('/categorias/:id', async (req, res) => {
       ip: req.ip
     });
     return res.json({ msg: 'Categoría eliminada.' });
+  } catch (error) {
+    return handleAdminError(res, error);
+  }
+});
+
+// GET /api/admin/bloqueos (Festivos globales de toda la clínica)
+router.get('/bloqueos', async (req, res) => {
+  try {
+    const bloqueos = await AgendaRepository.listarBloqueosGlobales();
+    return res.json(bloqueos);
+  } catch (error) {
+    return handleAdminError(res, error);
+  }
+});
+
+// POST /api/admin/bloqueos
+router.post('/bloqueos', validate(bloqueoAgendaSchema), async (req, res) => {
+  try {
+    const bloqueo = await AgendaUseCases.crearBloqueoAgenda({
+      actorId: req.usuario.id,
+      actorRol: 'admin',
+      ...req.body,
+      ip: req.ip
+    });
+    return res.status(201).json({ msg: 'Festivo global de clínica registrado.', bloqueo });
+  } catch (error) {
+    return handleAdminError(res, error);
+  }
+});
+
+// DELETE /api/admin/bloqueos/:id
+router.delete('/bloqueos/:id', async (req, res) => {
+  try {
+    await AgendaUseCases.eliminarBloqueoAgenda({
+      actorId: req.usuario.id,
+      actorRol: 'admin',
+      bloqueoId: Number(req.params.id),
+      ip: req.ip
+    });
+    return res.json({ msg: 'Festivo global eliminado.' });
   } catch (error) {
     return handleAdminError(res, error);
   }

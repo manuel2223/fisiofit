@@ -115,10 +115,115 @@
   background-color: white;
   padding: 2rem;
   border-radius: 12px;
-  width: 90%;
+  width: 92%;
   max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
   box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-  animation: aparecer 0.3s ease-out;
+  animation: aparecer 0.22s var(--ease-out);
+}
+
+.modal-contenido.modal-cita-soap {
+  max-width: 680px;
+}
+
+.resumen-cita-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.link-ficha-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-principal);
+  text-decoration: none;
+  padding: 6px 10px;
+  border: 1px solid var(--color-principal);
+  border-radius: 8px;
+}
+
+.link-ficha-modal:hover {
+  background-color: var(--color-principal-suave);
+}
+
+.fila-estado-cita {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background-color: var(--color-principal-suave);
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+}
+
+.fila-estado-cita select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-borde);
+  font-weight: 600;
+  background-color: var(--color-superficie);
+}
+
+.soap-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-principal);
+  margin-bottom: 0.75rem;
+}
+
+.soap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .soap-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soap-campo label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  margin-bottom: 0.3rem;
+}
+
+.soap-campo textarea {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.check-completar-soap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  margin-top: 0.85rem;
+  cursor: pointer;
+}
+
+.modal-footer-soap {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 @keyframes aparecer {

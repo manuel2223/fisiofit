@@ -4,6 +4,7 @@ import {
   Stethoscope,
   BookOpen,
   ShieldCheck,
+  CalendarOff,
   UserPlus,
   RefreshCw,
   Copy,
@@ -58,12 +59,19 @@ function AdminDashboardPage() {
   const [filtroAccionLog, setFiltroAccionLog] = useState('');
   const [cargandoLogs, setCargandoLogs] = useState(false);
 
+  // Festivos Globales de Clínica
+  const [festivosClinica, setFestivosClinica] = useState([]);
+  const [festivoDesde, setFestivoDesde] = useState('');
+  const [festivoHasta, setFestivoHasta] = useState('');
+  const [festivoMotivo, setFestivoMotivo] = useState('');
+
   const cargarDashboard = useCallback(async () => {
     try {
-      const [resDash, resCat, resOficial] = await Promise.all([
+      const [resDash, resCat, resOficial, resFestivos] = await Promise.all([
         api.get('/admin/dashboard'),
         api.get('/fisio/categorias'),
-        api.get('/admin/catalogo')
+        api.get('/admin/catalogo'),
+        api.get('/admin/bloqueos')
       ]);
 
       setKpis(resDash.data.kpis);
@@ -71,6 +79,7 @@ function AdminDashboardPage() {
       setPacientes(resDash.data.pacientes || []);
       setCategorias(resCat.data || []);
       setCatalogo(resOficial.data || []);
+      setFestivosClinica(resFestivos.data || []);
 
       if (resCat.data?.length > 0) {
         setEjCategoriaId((prev) => prev || resCat.data[0].id);
@@ -296,6 +305,41 @@ function AdminDashboardPage() {
     }
   };
 
+  const handleCrearFestivo = async (e) => {
+    e.preventDefault();
+    if (!festivoDesde || !festivoHasta || !festivoMotivo.trim()) {
+      toast.error('Completa inicio, fin y motivo del festivo de clínica.');
+      return;
+    }
+    const toastId = toast.loading('Registrando festivo global...');
+    try {
+      await api.post('/admin/bloqueos', {
+        fechaInicio: festivoDesde,
+        fechaFin: festivoHasta,
+        motivo: festivoMotivo.trim(),
+        todoElDia: true
+      });
+      toast.success('Festivo global registrado para toda la clínica.', { id: toastId });
+      setFestivoDesde('');
+      setFestivoHasta('');
+      setFestivoMotivo('');
+      await cargarDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.msg || 'No se pudo registrar el festivo.', { id: toastId });
+    }
+  };
+
+  const handleBorrarFestivo = async (id) => {
+    const toastId = toast.loading('Eliminando festivo...');
+    try {
+      await api.delete(`/admin/bloqueos/${id}`);
+      toast.success('Festivo eliminado.', { id: toastId });
+      await cargarDashboard();
+    } catch (error) {
+      toast.error(error.response?.data?.msg || 'No se pudo eliminar.', { id: toastId });
+    }
+  };
+
   if (cargando) {
     return (
       <div className="admin-container">
@@ -374,6 +418,16 @@ function AdminDashboardPage() {
         >
           <BookOpen size={18} />
           Catálogo Oficial ({catalogo.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tabActiva === 'festivos'}
+          className={`admin-tab ${tabActiva === 'festivos' ? 'activa' : ''}`}
+          onClick={() => setTabActiva('festivos')}
+        >
+          <CalendarOff size={18} />
+          Festivos Clínica ({festivosClinica.length})
         </button>
         <button
           type="button"
@@ -785,6 +839,100 @@ function AdminDashboardPage() {
                   </EjercicioCard>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PESTAÑA FESTIVOS GLOBALES DE CLÍNICA */}
+      {tabActiva === 'festivos' && (
+        <div className="admin-grid-2col">
+          <div className="tarjeta">
+            <h3>
+              <CalendarOff size={20} /> Registrar Cierre o Festivo Global
+            </h3>
+            <p className="texto-ayuda">
+              Bloquea automáticamente la reserva de citas para todos los fisioterapeutas de la clínica en las fechas indicadas.
+            </p>
+            <form onSubmit={handleCrearFestivo} className="admin-form">
+              <div className="admin-row-2">
+                <div className="form-grupo">
+                  <label>Desde</label>
+                  <input
+                    type="date"
+                    value={festivoDesde}
+                    onChange={(e) => {
+                      setFestivoDesde(e.target.value);
+                      if (!festivoHasta) setFestivoHasta(e.target.value);
+                    }}
+                  />
+                </div>
+                <div className="form-grupo">
+                  <label>Hasta (inclusive)</label>
+                  <input
+                    type="date"
+                    min={festivoDesde}
+                    value={festivoHasta}
+                    onChange={(e) => setFestivoHasta(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="form-grupo">
+                <label>Motivo del cierre / festivo</label>
+                <input
+                  type="text"
+                  value={festivoMotivo}
+                  onChange={(e) => setFestivoMotivo(e.target.value)}
+                  placeholder="Ej: Día de Andalucía, Cierre Navidad..."
+                />
+              </div>
+              <button type="submit" className="boton-primario" style={{ width: '100%' }}>
+                Guardar Festivo Global
+              </button>
+            </form>
+          </div>
+
+          <div className="tarjeta">
+            <h3>Festivos Programados</h3>
+            <div className="tabla-responsive">
+              <table className="admin-tabla">
+                <thead>
+                  <tr>
+                    <th>Motivo</th>
+                    <th>Rango de Fechas</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {festivosClinica.map((f) => (
+                    <tr key={f.id}>
+                      <td>
+                        <strong>{f.motivo}</strong>
+                      </td>
+                      <td className="tabular-nums">
+                        {new Date(f.fechaInicio).toLocaleDateString('es-ES')} &mdash;{' '}
+                        {new Date(f.fechaFin).toLocaleDateString('es-ES')}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-tabla-peligro"
+                          onClick={() => handleBorrarFestivo(f.id)}
+                        >
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {festivosClinica.length === 0 && (
+                    <tr>
+                      <td colSpan="3" className="celda-vacia">
+                        No hay festivos globales configurados.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

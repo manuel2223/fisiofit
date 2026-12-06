@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { BookOpen, CalendarClock, UserPlus } from 'lucide-react';
+import { BookOpen, CalendarClock, UserPlus, FileText, ExternalLink } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import './FisioDashboardPage.css';
@@ -15,19 +15,34 @@ import DashboardStats from '../components/DashboardStats';
 moment.locale('es');
 const localizer = momentLocalizer(moment);
 
+const ETIQUETAS_ESTADO = {
+  pendiente: 'Pendiente',
+  confirmada: 'Confirmada',
+  completada: 'Completada (Asistió)',
+  no_asistio: 'No asistió',
+  cancelada: 'Cancelada'
+};
+
 function FisioDashboardPage() {
   const [pacientes, setPacientes] = useState([]);
   const [citas, setCitas] = useState([]);
   const [stats, setStats] = useState(null);
   const [cargando, setCargando] = useState(true);
 
-  // Alta manual de paciente por email en consulta
   const [emailVincular, setEmailVincular] = useState('');
 
-  // Estados del Calendario
+  // Estados del Calendario y Modal Clínico SOAP
   const [view, setView] = useState('month');
   const [date, setDate] = useState(new Date());
   const [citaSeleccionada, setCitaSeleccionada] = useState(null);
+
+  const [estadoModal, setEstadoModal] = useState('confirmada');
+  const [soapSubjetivo, setSoapSubjetivo] = useState('');
+  const [soapObjetivo, setSoapObjetivo] = useState('');
+  const [soapAnalisis, setSoapAnalisis] = useState('');
+  const [soapPlan, setSoapPlan] = useState('');
+  const [marcarCompletadaAlGuardar, setMarcarCompletadaAlGuardar] = useState(true);
+  const [guardandoSoap, setGuardandoSoap] = useState(false);
 
   const navigate = useNavigate();
 
@@ -81,11 +96,81 @@ function FisioDashboardPage() {
   };
 
   const handleSelectEvent = (evento) => {
-    setCitaSeleccionada(evento.datos);
+    const c = evento.datos;
+    setCitaSeleccionada(c);
+    setEstadoModal(c.estado || 'confirmada');
+    setSoapSubjetivo(c.notaClinica?.subjetivo || '');
+    setSoapObjetivo(c.notaClinica?.objetivo || '');
+    setSoapAnalisis(c.notaClinica?.analisis || '');
+    setSoapPlan(c.notaClinica?.plan || '');
+    setMarcarCompletadaAlGuardar(c.estado !== 'completada');
   };
 
   const cerrarModal = () => {
     setCitaSeleccionada(null);
+  };
+
+  const handleCambiarEstadoCita = async (nuevoEstado) => {
+    if (!citaSeleccionada) return;
+    setEstadoModal(nuevoEstado);
+    const toastId = toast.loading('Actualizando estado de la cita...');
+    try {
+      await api.patch(`/fisio/citas/${citaSeleccionada.id}/estado`, { estado: nuevoEstado });
+      toast.success(`Cita marcada como "${ETIQUETAS_ESTADO[nuevoEstado]}".`, { id: toastId });
+      await cargarDatos();
+      if (nuevoEstado === 'cancelada') {
+        cerrarModal();
+      } else {
+        setCitaSeleccionada((prev) => (prev ? { ...prev, estado: nuevoEstado } : null));
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.msg || 'Error al actualizar estado.', { id: toastId });
+    }
+  };
+
+  const handleGuardarSoap = async (e) => {
+    e.preventDefault();
+    if (!citaSeleccionada) return;
+    setGuardandoSoap(true);
+    const toastId = toast.loading('Guardando nota clínica SOAP...');
+    try {
+      const res = await api.put(`/fisio/citas/${citaSeleccionada.id}/nota-soap`, {
+        subjetivo: soapSubjetivo,
+        objetivo: soapObjetivo,
+        analisis: soapAnalisis,
+        plan: soapPlan,
+        marcarCompletada: marcarCompletadaAlGuardar
+      });
+
+      toast.success('Nota de evolución SOAP guardada en la historia del paciente.', {
+        id: toastId
+      });
+      setEstadoModal(res.data.estadoCita);
+      await cargarDatos();
+      cerrarModal();
+    } catch (error) {
+      toast.error(error.response?.data?.msg || 'Error al guardar la nota SOAP.', { id: toastId });
+    } finally {
+      setGuardandoSoap(false);
+    }
+  };
+
+  const obtenerEstiloEvento = (evento) => {
+    const est = evento.datos?.estado;
+    let backgroundColor = '#008080';
+    if (est === 'completada') backgroundColor = '#15803D';
+    else if (est === 'no_asistio') backgroundColor = '#B91C1C';
+    else if (est === 'pendiente') backgroundColor = '#B45309';
+
+    return {
+      style: {
+        backgroundColor,
+        borderRadius: '6px',
+        border: 'none',
+        cursor: 'pointer',
+        fontSize: '0.82rem'
+      }
+    };
   };
 
   return (
@@ -99,14 +184,14 @@ function FisioDashboardPage() {
           <BookOpen size={18} /> Biblioteca de Ejercicios
         </Link>
         <Link to="/fisio/horario" className="boton-secundario">
-          <CalendarClock size={18} /> Configurar Horario
+          <CalendarClock size={18} /> Configurar Agenda y Ausencias
         </Link>
       </div>
 
       <div className="dashboard-layout">
         {/* Columna 1: Calendario */}
         <div className="columna-calendario">
-          <div className="dashboard-widget tarjeta" style={{ height: '600px' }}>
+          <div className="dashboard-widget tarjeta" style={{ height: '620px' }}>
             <h3>Mi Agenda de Citas</h3>
             {cargando ? (
               <p>Cargando...</p>
@@ -116,7 +201,7 @@ function FisioDashboardPage() {
                 events={citas}
                 startAccessor="start"
                 endAccessor="end"
-                style={{ height: 500 }}
+                style={{ height: 510 }}
                 messages={{
                   next: 'Siguiente',
                   previous: 'Anterior',
@@ -132,7 +217,7 @@ function FisioDashboardPage() {
                 date={date}
                 onNavigate={setDate}
                 onSelectEvent={handleSelectEvent}
-                eventPropGetter={() => ({ style: { cursor: 'pointer' } })}
+                eventPropGetter={obtenerEstiloEvento}
               />
             )}
           </div>
@@ -154,11 +239,7 @@ function FisioDashboardPage() {
                 value={emailVincular}
                 onChange={(e) => setEmailVincular(e.target.value)}
               />
-              <button
-                type="submit"
-                className="boton-primario"
-                title="Incorporar a mi cartera"
-              >
+              <button type="submit" className="boton-primario" title="Incorporar a mi cartera">
                 <UserPlus size={18} />
               </button>
             </form>
@@ -199,45 +280,132 @@ function FisioDashboardPage() {
         </div>
       </div>
 
+      {/* MODAL CLÍNICO DE CITA + NOTA SOAP */}
       {citaSeleccionada && (
         <div className="modal-overlay" onClick={cerrarModal}>
-          <div className="modal-contenido" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-contenido modal-cita-soap" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Detalles de la Cita</h3>
+              <h3>Gestión de Sesión y Evolución SOAP</h3>
               <button className="modal-cerrar" onClick={cerrarModal}>
                 &times;
               </button>
             </div>
+
             <div className="modal-body">
-              <p>
-                <strong>Paciente:</strong>{' '}
-                {citaSeleccionada.paciente ? citaSeleccionada.paciente.nombre : 'Desconocido'}
-              </p>
-              <p>
-                <strong>Tipo:</strong> <span className="tag-tipo">{citaSeleccionada.tipo}</span>
-              </p>
-              <hr />
-              <p className="tabular-nums">
-                <strong>Fecha:</strong>{' '}
-                {new Date(citaSeleccionada.fechaHoraInicio).toLocaleDateString('es-ES')}
-              </p>
-              <p className="tabular-nums">
-                <strong>Hora:</strong>{' '}
-                {new Date(citaSeleccionada.fechaHoraInicio).toLocaleTimeString('es-ES', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                })}
-              </p>
-              <hr />
-              <p>
-                <strong>Motivo / Notas del paciente:</strong>
-              </p>
-              <div className="caja-motivo">{citaSeleccionada.motivo || 'Sin notas.'}</div>
-            </div>
-            <div className="modal-footer">
-              <button className="boton-secundario" onClick={cerrarModal}>
-                Cerrar
-              </button>
+              <div className="resumen-cita-top">
+                <div>
+                  <p style={{ marginBottom: '0.3rem' }}>
+                    <strong>Paciente:</strong>{' '}
+                    {citaSeleccionada.paciente ? citaSeleccionada.paciente.nombre : 'Desconocido'}
+                  </p>
+                  <p className="tabular-nums" style={{ marginBottom: '0.3rem', fontSize: '0.92rem' }}>
+                    <strong>Fecha:</strong>{' '}
+                    {new Date(citaSeleccionada.fechaHoraInicio).toLocaleDateString('es-ES')} a las{' '}
+                    {new Date(citaSeleccionada.fechaHoraInicio).toLocaleTimeString('es-ES', {
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </p>
+                  <span className="tag-tipo">{citaSeleccionada.tipo}</span>
+                </div>
+
+                {citaSeleccionada.paciente?.id && (
+                  <Link
+                    to={`/fisio/paciente/${citaSeleccionada.paciente.id}`}
+                    className="link-ficha-modal"
+                  >
+                    Ver Ficha Completa <ExternalLink size={14} />
+                  </Link>
+                )}
+              </div>
+
+              <div className="caja-motivo" style={{ marginBottom: '1rem' }}>
+                <strong>Motivo del paciente:</strong> {citaSeleccionada.motivo || 'Sin especificar.'}
+              </div>
+
+              <div className="fila-estado-cita">
+                <label htmlFor="select-estado-cita">
+                  <strong>Estado de asistencia:</strong>
+                </label>
+                <select
+                  id="select-estado-cita"
+                  value={estadoModal}
+                  onChange={(e) => handleCambiarEstadoCita(e.target.value)}
+                >
+                  {Object.entries(ETIQUETAS_ESTADO).map(([val, label]) => (
+                    <option key={val} value={val}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--color-borde)' }} />
+
+              <form onSubmit={handleGuardarSoap} className="form-soap">
+                <h4 className="soap-titulo">
+                  <FileText size={17} /> Nota Clínica de Evolución (SOAP)
+                </h4>
+
+                <div className="soap-grid">
+                  <div className="soap-campo">
+                    <label>S — Subjetivo (Síntomas referidos)</label>
+                    <textarea
+                      rows="2"
+                      value={soapSubjetivo}
+                      onChange={(e) => setSoapSubjetivo(e.target.value)}
+                      placeholder="Qué refiere hoy el paciente (dolor, rigidez, descanso)..."
+                    />
+                  </div>
+                  <div className="soap-campo">
+                    <label>O — Objetivo (Exploración física)</label>
+                    <textarea
+                      rows="2"
+                      value={soapObjetivo}
+                      onChange={(e) => setSoapObjetivo(e.target.value)}
+                      placeholder="Balance articular, fuerza, palpación, test ortopédicos..."
+                    />
+                  </div>
+                  <div className="soap-campo">
+                    <label>A — Análisis / Valoración</label>
+                    <textarea
+                      rows="2"
+                      value={soapAnalisis}
+                      onChange={(e) => setSoapAnalisis(e.target.value)}
+                      placeholder="Juicio fisioterapéutico y progresión funcional..."
+                    />
+                  </div>
+                  <div className="soap-campo">
+                    <label>P — Plan de Tratamiento</label>
+                    <textarea
+                      rows="2"
+                      value={soapPlan}
+                      onChange={(e) => setSoapPlan(e.target.value)}
+                      placeholder="Técnicas aplicadas en camilla y ajuste de rutina..."
+                    />
+                  </div>
+                </div>
+
+                {estadoModal !== 'completada' && (
+                  <label className="check-completar-soap">
+                    <input
+                      type="checkbox"
+                      checked={marcarCompletadaAlGuardar}
+                      onChange={(e) => setMarcarCompletadaAlGuardar(e.target.checked)}
+                    />
+                    Marcar automáticamente la cita como <strong>Completada</strong> al guardar la nota
+                  </label>
+                )}
+
+                <div className="modal-footer-soap">
+                  <button type="button" className="boton-secundario" onClick={cerrarModal}>
+                    Cerrar
+                  </button>
+                  <button type="submit" className="boton-primario" disabled={guardandoSoap}>
+                    {guardandoSoap ? 'Guardando...' : 'Guardar Nota SOAP'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>

@@ -5,13 +5,20 @@ const fisioMiddleware = require('../middleware/fisioMiddleware');
 const validate = require('../middleware/validateMiddleware');
 const AsignarRutinaUseCase = require('../../2_application/use_cases/AsignarRutinaUseCase');
 const FisioUseCases = require('../../2_application/use_cases/fisio/FisioUseCases');
+const AgendaUseCases = require('../../2_application/use_cases/citas/AgendaUseCases');
 const FisioRepository = require('../../4_infrastructure/persistence/FisioRepository');
+const AgendaRepository = require('../../4_infrastructure/persistence/AgendaRepository');
 const { Categoria } = require('../../3_domain/models');
 const {
   vincularEmailSchema,
   ejercicioFisioSchema,
   duplicarEjercicioSchema
 } = require('../validators/fisioSchemas');
+const {
+  cambiarEstadoCitaSchema,
+  bloqueoAgendaSchema,
+  notaSoapSchema
+} = require('../validators/agendaSchemas');
 
 function handleFisioError(res, error, fallback = 'Error interno del servidor.') {
   if (error.name === 'AppError') {
@@ -142,6 +149,108 @@ router.get('/citas', [authMiddleware, fisioMiddleware], async (req, res) => {
   try {
     const citas = await FisioRepository.listarMisCitas(req.usuario.id);
     return res.json(citas);
+  } catch (error) {
+    return handleFisioError(res, error);
+  }
+});
+
+// PATCH /api/fisio/citas/:id/estado (Cambiar estado: pendiente, confirmada, completada, no_asistio, cancelada)
+router.patch(
+  '/citas/:id/estado',
+  [authMiddleware, fisioMiddleware, validate(cambiarEstadoCitaSchema)],
+  async (req, res) => {
+    try {
+      const cita = await AgendaUseCases.cambiarEstadoCitaPorFisio({
+        fisioterapeutaId: req.usuario.id,
+        citaId: Number(req.params.id),
+        nuevoEstado: req.body.estado,
+        motivoCancelacion: req.body.motivoCancelacion,
+        ip: req.ip
+      });
+      return res.json({ msg: 'Estado de la cita actualizado.', cita });
+    } catch (error) {
+      return handleFisioError(res, error);
+    }
+  }
+);
+
+// PUT /api/fisio/citas/:id/nota-soap (Guardar o actualizar Nota Clínica de Evolución SOAP)
+router.put(
+  '/citas/:id/nota-soap',
+  [authMiddleware, fisioMiddleware, validate(notaSoapSchema)],
+  async (req, res) => {
+    try {
+      const resultado = await AgendaUseCases.guardarNotaSoapCita({
+        fisioterapeutaId: req.usuario.id,
+        citaId: Number(req.params.id),
+        ...req.body,
+        ip: req.ip
+      });
+      return res.json({
+        msg: 'Nota clínica SOAP guardada correctamente.',
+        ...resultado
+      });
+    } catch (error) {
+      return handleFisioError(res, error);
+    }
+  }
+);
+
+// GET /api/fisio/paciente/:id/notas-soap (Historial clínico SOAP del paciente)
+router.get('/paciente/:id/notas-soap', [authMiddleware, fisioMiddleware], async (req, res) => {
+  try {
+    const notas = await AgendaUseCases.obtenerHistorialSoapPaciente({
+      fisioterapeutaId: req.usuario.id,
+      pacienteId: Number(req.params.id),
+      ip: req.ip
+    });
+    return res.json(notas);
+  } catch (error) {
+    return handleFisioError(res, error);
+  }
+});
+
+// === BLOQUEOS PUNTUALES DE AGENDA (VACACIONES / AUSENCIAS) ===
+
+// GET /api/fisio/bloqueos
+router.get('/bloqueos', [authMiddleware, fisioMiddleware], async (req, res) => {
+  try {
+    const bloqueos = await AgendaRepository.listarBloqueosDeFisio(req.usuario.id);
+    return res.json(bloqueos);
+  } catch (error) {
+    return handleFisioError(res, error);
+  }
+});
+
+// POST /api/fisio/bloqueos
+router.post(
+  '/bloqueos',
+  [authMiddleware, fisioMiddleware, validate(bloqueoAgendaSchema)],
+  async (req, res) => {
+    try {
+      const bloqueo = await AgendaUseCases.crearBloqueoAgenda({
+        actorId: req.usuario.id,
+        actorRol: 'fisioterapeuta',
+        ...req.body,
+        ip: req.ip
+      });
+      return res.status(201).json({ msg: 'Ausencia registrada en tu agenda.', bloqueo });
+    } catch (error) {
+      return handleFisioError(res, error);
+    }
+  }
+);
+
+// DELETE /api/fisio/bloqueos/:id
+router.delete('/bloqueos/:id', [authMiddleware, fisioMiddleware], async (req, res) => {
+  try {
+    await AgendaUseCases.eliminarBloqueoAgenda({
+      actorId: req.usuario.id,
+      actorRol: 'fisioterapeuta',
+      bloqueoId: Number(req.params.id),
+      ip: req.ip
+    });
+    return res.json({ msg: 'Bloqueo eliminado de tu agenda.' });
   } catch (error) {
     return handleFisioError(res, error);
   }

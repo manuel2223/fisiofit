@@ -5,6 +5,7 @@ const fisioMiddleware = require('../middleware/fisioMiddleware');
 const { Cita, Usuario, Disponibilidad } = require('../../3_domain/models');
 const { Op } = require('sequelize'); 
 const EmailService = require('../../4_infrastructure/services/EmailService'); 
+const FisioRepository = require('../../4_infrastructure/persistence/FisioRepository'); 
 
 // GET /api/citas/disponibilidad/:fecha
 router.get('/disponibilidad/:fecha', [authMiddleware], async (req, res) => {
@@ -95,6 +96,13 @@ router.post('/reservar', [authMiddleware], async (req, res) => {
       estado: 'confirmada',
       motivo,
       tipo
+    });
+
+    // Vinculación automática del paciente a la cartera del fisioterapeuta
+    await FisioRepository.asegurarVinculo({
+      pacienteId,
+      fisioterapeutaId: Number(fisioId),
+      origen: 'reserva'
     });
 
     // Enviar notificaciones por email

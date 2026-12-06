@@ -1,27 +1,31 @@
-const jwt = require('jsonwebtoken');
+const TokenService = require('../../4_infrastructure/services/TokenService');
+const { Usuario } = require('../../3_domain/models');
 
-module.exports = function(req, res, next) {
-  // Lee el token de la cabecera
+module.exports = async function authMiddleware(req, res, next) {
   const authHeader = req.header('Authorization');
-  
-  // Comprueba si existe
-  if (!authHeader) {
-    return res.status(401).json({ msg: 'No hay token, permiso no válido' });
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ msg: 'No hay token, permiso no válido.' });
   }
 
   try {
-    // El token viene como "Bearer [token]". Lo separo.
     const token = authHeader.split(' ')[1];
+    const decoded = TokenService.verifyAccessToken(token);
 
-    // Verifica si el token es válido
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'SECRETA_DE_PRUEBA');
+    const usuarioActivo = await Usuario.findByPk(decoded.usuario.id, {
+      attributes: ['id', 'rol', 'activo']
+    });
 
-    // Añade los datos del usuario 
-    req.usuario = decoded.usuario; 
-    
+    if (!usuarioActivo || !usuarioActivo.activo) {
+      return res.status(401).json({ msg: 'Cuenta inactiva o inexistente.' });
+    }
+
+    req.usuario = {
+      id: usuarioActivo.id,
+      rol: usuarioActivo.rol
+    };
+
     next();
-
   } catch (error) {
-    res.status(401).json({ msg: 'Token no es válido' });
+    return res.status(401).json({ msg: 'Token no válido o expirado.' });
   }
 };

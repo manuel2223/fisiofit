@@ -1,74 +1,70 @@
 import React from 'react';
-import { Link } from 'react-router-dom'; 
-import { useAuth } from '../context/AuthContext'; 
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import logoFisioFit from '../assets/logofisiofit.png';
-
 
 const styles = {
   navbar: {
-    backgroundColor: 'var(--color-blanco)',
+    backgroundColor: 'var(--color-superficie)',
     borderBottom: '1px solid var(--color-borde)',
-    padding: '1rem 5%',
+    padding: '0.9rem 5%',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  logoLink: {
-    display: 'flex',
-    alignItems: 'center',
-    textDecoration: 'none',
+    flexWrap: 'wrap',
+    gap: '1rem'
   },
   logoImage: {
-    height: '40px', 
+    height: '40px',
     width: 'auto',
+    display: 'block'
   },
   navLinks: {
     display: 'flex',
     gap: '1.5rem',
-    alignItems: 'center', 
+    alignItems: 'center',
+    flexWrap: 'wrap'
   },
   navLink: {
     color: 'var(--color-texto)',
     textDecoration: 'none',
-    fontWeight: 500,
+    fontWeight: 500
   }
 };
 
-
 function Navbar() {
-  // Traemos el estado y el del contexto
   const { isLoggedIn, rol } = useAuth();
 
   return (
     <nav style={styles.navbar}>
-      {/* SECCIÓN IZQUIERDA (Logo) */}
-      <Link to="/" style={styles.navLogo}><img src={logoFisioFit} alt="Logo FisioFit" style={styles.logoImage} /></Link>
-      
-      {/* SECCIÓN CENTRAL (principal) */}
+      <Link to="/">
+        <img src={logoFisioFit} alt="Logo FisioFit" style={styles.logoImage} />
+      </Link>
+
       <div style={styles.navLinks}>
         <Link to="/" style={styles.navLink}>Inicio</Link>
-        
-        <Link to="/reservar" style={styles.navLink}>Reservar Cita</Link>
-        
 
-        {/* Enlace para Pacientes */}
+        {(!isLoggedIn || rol === 'paciente') && (
+          <Link to="/reservar" style={styles.navLink}>Reservar Cita</Link>
+        )}
+
         {isLoggedIn && rol === 'paciente' && (
           <Link to="/rutinas" style={styles.navLink}>Mis Rutinas</Link>
         )}
-        
-        {/* Enlace para Fisioterapeutas */}
+
         {isLoggedIn && rol === 'fisioterapeuta' && (
-          <Link to="/fisio/dashboard" style={styles.navLink}>Dashboard</Link>
+          <Link to="/fisio/dashboard" style={styles.navLink}>Panel Clínico</Link>
+        )}
+
+        {isLoggedIn && rol === 'admin' && (
+          <Link to="/admin/dashboard" style={styles.navLink}>Administración</Link>
         )}
       </div>
 
-      {/* SECCIÓN DERECHA (Login/Mi Cuenta) */}
       <div style={styles.navLinks}>
         {isLoggedIn ? (
-          // Si está logueado, muestra Mi Cuenta
-            <Link to="/mi-cuenta" style={styles.navLink}>Mi Cuenta</Link>
+          <Link to="/mi-cuenta" style={styles.navLink}>Mi Cuenta</Link>
         ) : (
-          // Si no, muestra Login
           <Link to="/login" style={styles.navLink}>Iniciar Sesión</Link>
         )}
       </div>

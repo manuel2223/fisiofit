@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 const styles = {
   container: {
@@ -42,9 +43,9 @@ function HomePage() {
         <p style={styles.heroSubtitle}>
           Reserva tu cita de fisioterapia online y accede a tus rutinas personalizadas.
         </p>
-        <a href="/reservar" className="boton-primario">
+        <Link to="/reservar" className="boton-primario">
           Reservar Cita Ahora
-        </a>
+        </Link>
       </header>
 
       

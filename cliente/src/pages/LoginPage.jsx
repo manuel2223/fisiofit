@@ -8,35 +8,31 @@ import './LoginPage.css';
 function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [erroresCampos, setErroresCampos] = useState({}); 
-  
+  const [erroresCampos, setErroresCampos] = useState({});
+
   const navigate = useNavigate();
   const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErroresCampos({}); 
+    setErroresCampos({});
 
-    // validación 
     const nuevosErrores = {};
     let hayError = false;
-    let mensajeEspecificoMostrado = false; 
-    
+    let mensajeEspecificoMostrado = false;
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // Validar Email
     if (!email.trim()) {
       nuevosErrores.email = true;
       hayError = true;
     } else if (!emailRegex.test(email)) {
       nuevosErrores.email = true;
       hayError = true;
-      
       toast.error('El formato del email no es válido.');
-      mensajeEspecificoMostrado = true; 
+      mensajeEspecificoMostrado = true;
     }
 
-    // Validar Password
     if (!password.trim()) {
       nuevosErrores.password = true;
       hayError = true;
@@ -44,9 +40,8 @@ function LoginPage() {
 
     if (hayError) {
       setErroresCampos(nuevosErrores);
-      
       if (!mensajeEspecificoMostrado) {
-         toast.error('Por favor, rellena los campos correctamente.');
+        toast.error('Por favor, rellena los campos correctamente.');
       }
       return;
     }
@@ -54,18 +49,23 @@ function LoginPage() {
     const toastId = toast.loading('Iniciando sesión...');
 
     try {
-      const loginData = { email, password };
-      const respuesta = await api.post('/auth/login', loginData);
+      const respuesta = await api.post('/auth/login', { email, password });
+      const { token, rol, usuario } = respuesta.data;
 
-      login(respuesta.data.token, respuesta.data.rol);
-      
-      toast.success(`¡Bienvenido de nuevo!`, { id: toastId });
-      navigate('/'); 
+      login(token, rol, usuario);
+      toast.success(`¡Hola de nuevo${usuario?.nombre ? `, ${usuario.nombre.split(' ')[0]}` : ''}!`, {
+        id: toastId
+      });
 
+      if (rol === 'fisioterapeuta') {
+        navigate('/fisio/dashboard');
+      } else if (rol === 'admin') {
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/');
+      }
     } catch (errorApi) {
-      console.error('Error al iniciar sesión:', errorApi);
       const msg = errorApi.response?.data?.msg || 'Error al iniciar sesión.';
-      
       setErroresCampos({ email: true, password: true });
       toast.error(msg, { id: toastId });
     }
@@ -75,31 +75,38 @@ function LoginPage() {
     <div className="login-container">
       <form className="login-form tarjeta" onSubmit={handleSubmit} noValidate>
         <h2>Iniciar Sesión</h2>
-        
+
         <div className="form-grupo">
           <label htmlFor="email">Email</label>
-          <input 
-            type="email" 
-            id="email" 
+          <input
+            type="email"
+            id="email"
+            autoComplete="email"
             value={email}
             className={erroresCampos.email ? 'input-error' : ''}
             onChange={(e) => {
               setEmail(e.target.value);
-              if(erroresCampos.email) setErroresCampos({...erroresCampos, email: false});
+              if (erroresCampos.email) setErroresCampos({ ...erroresCampos, email: false });
             }}
           />
         </div>
 
         <div className="form-grupo">
-          <label htmlFor="password">Contraseña</label>
-          <input 
-            type="password" 
-            id="password" 
+          <div className="label-row-password">
+            <label htmlFor="password">Contraseña</label>
+            <Link to="/olvide-password" className="link-olvide">
+              ¿Has olvidado tu contraseña?
+            </Link>
+          </div>
+          <input
+            type="password"
+            id="password"
+            autoComplete="current-password"
             value={password}
             className={erroresCampos.password ? 'input-error' : ''}
             onChange={(e) => {
               setPassword(e.target.value);
-              if(erroresCampos.password) setErroresCampos({...erroresCampos, password: false});
+              if (erroresCampos.password) setErroresCampos({ ...erroresCampos, password: false });
             }}
           />
         </div>
@@ -107,9 +114,9 @@ function LoginPage() {
         <button type="submit" className="boton-primario">
           Entrar
         </button>
-        
+
         <p className="link-registro">
-          ¿No tienes cuenta? <Link to="/registro">Regístrate aquí</Link>
+          ¿Eres paciente nuevo? <Link to="/registro">Crea tu cuenta aquí</Link>
         </p>
       </form>
     </div>

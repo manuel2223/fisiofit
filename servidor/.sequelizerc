@@ -1,0 +1,8 @@
+const path = require('path');
+
+module.exports = {
+  config: path.resolve('4_infrastructure', 'database', 'config.js'),
+  'models-path': path.resolve('3_domain', 'models'),
+  'seeders-path': path.resolve('4_infrastructure', 'database', 'seeders'),
+  'migrations-path': path.resolve('4_infrastructure', 'database', 'migrations')
+};

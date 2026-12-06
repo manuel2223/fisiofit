@@ -30,7 +30,7 @@ function TarjetaRutina({ rutina }) {
         {listaEjercicios.map((ejInstancia, index) => {
           
           const datos = {
-            idParaIA: ejInstancia.EjercicioBibliotecaId || ejInstancia.ejercicioBibliotecaId || ejInstancia.id, 
+            idParaIA: ejInstancia.id, 
             nombre: ejInstancia.nombreEjercicio || "Ejercicio",
             videoUrl: ejInstancia.videoUrl,
             series: ejInstancia.series,

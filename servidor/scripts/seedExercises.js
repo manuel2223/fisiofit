@@ -7,7 +7,11 @@ const db = require('../4_infrastructure/database/db');
 const { EjercicioBiblioteca, Categoria } = require('../3_domain/models'); 
 
 // --- CONFIGURACIÓN ---
-const API_KEY = 'd0f7dcb801msh7dd63fd0b620c81p16d9a7jsnf471a95556a1';
+const API_KEY = process.env.RAPIDAPI_KEY;
+if (!API_KEY) {
+  console.error('❌ Falta RAPIDAPI_KEY en el archivo .env para descargar desde ExerciseDB.');
+  process.exit(1);
+}
 const BATCH_SIZE = 50; 
 
 // Traductor simple para que las categorías salgan en español

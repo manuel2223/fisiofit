@@ -1,38 +1,66 @@
+const AppError = require('../errors/AppError');
 const RutinaRepository = require('../../4_infrastructure/persistence/RutinaRepository');
+const FisioRepository = require('../../4_infrastructure/persistence/FisioRepository');
+const AuditService = require('../../4_infrastructure/services/AuditService');
 
 class AsignarRutinaUseCase {
   static async execute(command) {
-    const { pacienteId, fisioterapeutaId, nombreRutina, ejercicios } = command;
+    const {
+      pacienteId,
+      fisioterapeutaId,
+      nombreRutina,
+      descripcion,
+      frecuenciaSemanal,
+      ejercicios,
+      ip
+    } = command;
 
-
-    if (!pacienteId || !nombreRutina || !ejercicios || ejercicios.length === 0) {
-      throw new Error('Datos de entrada incompletos para la rutina.');
+    if (!pacienteId || !nombreRutina || !Array.isArray(ejercicios) || ejercicios.length === 0) {
+      throw new AppError('Datos de entrada incompletos para la rutina.', 400);
     }
 
-    // Preparar los datos
+    const tieneAcceso = await FisioRepository.tieneVinculoActivo(fisioterapeutaId, pacienteId);
+    if (!tieneAcceso) {
+      throw new AppError(
+        'Acceso denegado: este paciente no pertenece a tu cartera clínica asignada.',
+        403
+      );
+    }
+
     const rutinaData = {
-      nombre: nombreRutina,
+      nombre: nombreRutina.trim(),
+      descripcion: descripcion || null,
+      frecuenciaSemanal: frecuenciaSemanal || '3 sesiones / semana',
       pacienteAsignadoId: pacienteId,
-      fisioterapeutaCreadorId: fisioterapeutaId
+      fisioterapeutaCreadorId: fisioterapeutaId,
+      activa: true
     };
 
-    // Limpiar los datos de los ejercicios
-    const ejerciciosData = ejercicios.map(ej => ({
+    const ejerciciosData = ejercicios.map((ej) => ({
       nombreEjercicio: ej.nombreEjercicio,
-      series: ej.series,
-      repeticiones: ej.repeticiones,
+      descripcion: ej.descripcion || null,
+      series: Number(ej.series) || 3,
+      repeticiones: Number(ej.repeticiones) || 10,
+      descansoSegundos: Number(ej.descansoSegundos) || 45,
       videoUrl: ej.videoUrl || null,
-      reglasPostura: ej.reglasPostura || null
+      reglasPostura: ej.reglasPostura || null,
+      categoriaId: ej.categoriaId || null,
+      ejercicioBibliotecaId: ej.ejercicioBibliotecaId || null
     }));
 
+    const nuevaRutina = await RutinaRepository.crearRutinaConEjercicios(rutinaData, ejerciciosData);
 
-    try {
-      const nuevaRutina = await RutinaRepository.crearRutinaConEjercicios(rutinaData, ejerciciosData);
-      return nuevaRutina;
-    } catch (error) {
-      // Captura el error del repositorio y lo relanza
-      throw new Error(`Error en el caso de uso: ${error.message}`);
-    }
+    await AuditService.registrar({
+      actorId: fisioterapeutaId,
+      actorRol: 'fisioterapeuta',
+      accion: 'FISIO_ASSIGN_ROUTINE',
+      entidad: 'Rutina',
+      entidadId: nuevaRutina.id,
+      detalles: { pacienteId, totalEjercicios: ejerciciosData.length },
+      ip
+    });
+
+    return nuevaRutina;
   }
 }
 

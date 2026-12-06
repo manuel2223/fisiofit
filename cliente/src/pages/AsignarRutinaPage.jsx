@@ -66,7 +66,10 @@ function AsignarRutinaPage() {
     setEjerciciosRutina([
       ...ejerciciosRutina,
       {
+        ejercicioBibliotecaId: ejercicioDeBiblioteca.id,
+        categoriaId: ejercicioDeBiblioteca.categoriaId || null,
         nombreEjercicio: ejercicioDeBiblioteca.nombre,
+        descripcion: ejercicioDeBiblioteca.descripcion || null,
         videoUrl: ejercicioDeBiblioteca.videoUrl || '',
         reglasPostura: ejercicioDeBiblioteca.reglasPostura || null,
         series: 3, 

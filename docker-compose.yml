@@ -1,0 +1,64 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: fisiofit_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-fisiofit_root_2026}
+      MYSQL_DATABASE: ${DB_NAME:-fisio_app_db}
+      MYSQL_USER: ${DB_USER:-fisio_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-fisiofit_pass_2026}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - fisiofit_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-fisiofit_root_2026}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  servidor:
+    build:
+      context: ./servidor
+      dockerfile: Dockerfile
+    container_name: fisiofit_api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      CLIENT_URL: http://localhost:8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-fisio_app_db}
+      DB_USER: ${DB_USER:-fisio_user}
+      DB_PASSWORD: ${DB_PASSWORD:-fisiofit_pass_2026}
+      JWT_SECRET: ${JWT_SECRET:-fisiofit_tfg_access_secret_key_production_2026}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-fisiofit_tfg_refresh_secret_key_production_2026}
+      JWT_ACCESS_EXPIRES: 15m
+      JWT_REFRESH_DAYS: 7
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+    ports:
+      - "5000:5000"
+    command: sh -c "npm run db:migrate && node server.js"
+
+  cliente:
+    build:
+      context: ./cliente
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    container_name: fisiofit_web
+    restart: unless-stopped
+    depends_on:
+      - servidor
+    ports:
+      - "8080:80"
+
+volumes:
+  fisiofit_mysql_data:

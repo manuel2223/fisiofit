@@ -1,42 +1,42 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Copy, Pencil, Trash2, Plus } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import './FisioBibliotecaPage.css';
-import EjercicioCard from '../components/EjercicioCard'; 
+import EjercicioCard from '../components/EjercicioCard';
 
-// --- 1. TU DICCIONARIO ORIGINAL DE ARTICULACIONES ---
 const ARTICULACIONES_DISPONIBLES = {
   rodilla_derecha: {
-    label: "Pierna Derecha",
-    puntos: ["right_hip", "right_knee", "right_ankle"]
+    label: 'Pierna Derecha (Rodilla)',
+    puntos: ['right_hip', 'right_knee', 'right_ankle']
   },
   rodilla_izquierda: {
-    label: "Pierna Izquierda",
-    puntos: ["left_hip", "left_knee", "left_ankle"]
+    label: 'Pierna Izquierda (Rodilla)',
+    puntos: ['left_hip', 'left_knee', 'left_ankle']
   },
   codo_derecho: {
-    label: "Brazo Derecho",
-    puntos: ["right_shoulder", "right_elbow", "right_wrist"]
+    label: 'Brazo Derecho (Codo)',
+    puntos: ['right_shoulder', 'right_elbow', 'right_wrist']
   },
   codo_izquierdo: {
-    label: "Brazo Izquierdo",
-    puntos: ["left_shoulder", "left_elbow", "left_wrist"]
+    label: 'Brazo Izquierdo (Codo)',
+    puntos: ['left_shoulder', 'left_elbow', 'left_wrist']
   },
   hombro_derecho: {
-    label: "Hombro Derecho (Axila)",
-    puntos: ["right_hip", "right_shoulder", "right_elbow"]
+    label: 'Hombro Derecho (Axila)',
+    puntos: ['right_hip', 'right_shoulder', 'right_elbow']
   },
   hombro_izquierdo: {
-    label: "Hombro Izquierdo (Axila)",
-    puntos: ["left_hip", "left_shoulder", "left_elbow"]
+    label: 'Hombro Izquierdo (Axila)',
+    puntos: ['left_hip', 'left_shoulder', 'left_elbow']
   },
-  espalda_derecha: { 
-    label: "Espalda (Lateral Der)",
-    puntos: ["right_shoulder", "right_hip", "right_knee"]
+  espalda_derecha: {
+    label: 'Espalda (Inclinación Lateral Der)',
+    puntos: ['right_shoulder', 'right_hip']
   },
-   espalda_izquierda: { 
-    label: "Espalda (Lateral Izq)",
-    puntos: ["left_shoulder", "left_hip", "left_knee"]
+  espalda_izquierda: {
+    label: 'Espalda (Inclinación Lateral Izq)',
+    puntos: ['left_shoulder', 'left_hip']
   }
 };
 
@@ -44,37 +44,35 @@ function FisioBibliotecaPage() {
   const [biblioteca, setBiblioteca] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
-  
+
   const [idEditando, setIdEditando] = useState(null);
-  
-  // --- ESTADOS DEL FORMULARIO ---
+
+  // Estados del formulario
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
-  const [categoria, setCategoria] = useState(''); 
-  const [reglas, setReglas] = useState([]); 
-  const [erroresCampos, setErroresCampos] = useState({}); 
-  const [nuevaCategoriaNombre, setNuevaCategoriaNombre] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [reglas, setReglas] = useState([]);
+  const [erroresCampos, setErroresCampos] = useState({});
 
-  // --- ESTADOS ESPECÍFICOS DEL CONSTRUCTOR DE REGLAS (RESTAURADOS) ---
+  // Constructor de reglas IA
   const [nuevaReglaArticulacion, setNuevaReglaArticulacion] = useState('rodilla_derecha');
   const [nuevaReglaMin, setNuevaReglaMin] = useState(70);
   const [nuevaReglaMax, setNuevaReglaMax] = useState(110);
   const [nuevaReglaMensaje, setNuevaReglaMensaje] = useState('Corrige la postura');
 
-  // --- ESTADOS DEL BUSCADOR ---
+  // Filtros del catálogo
   const [busqueda, setBusqueda] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('todas');
+  const [filtroOrigen, setFiltroOrigen] = useState('todos'); // todos | mios | oficiales
 
-  // --- CARGA DE DATOS ---
   const fetchCategorias = async () => {
     try {
       const resCat = await api.get('/fisio/categorias');
       setCategorias(resCat.data);
       return resCat.data;
-    } catch (err) {
-      console.error(err);
-      toast.error('Error al cargar categorías');
+    } catch {
+      toast.error('Error al cargar categorías.');
       return [];
     }
   };
@@ -83,9 +81,8 @@ function FisioBibliotecaPage() {
     try {
       const resBib = await api.get('/fisio/biblioteca');
       setBiblioteca(resBib.data);
-    } catch (err) {
-      console.error(err);
-      toast.error('Error al cargar la biblioteca');
+    } catch {
+      toast.error('Error al cargar la biblioteca.');
     }
   };
 
@@ -94,91 +91,115 @@ function FisioBibliotecaPage() {
       setCargando(true);
       await fetchBiblioteca();
       const cats = await fetchCategorias();
-      if (cats && cats.length > 0 && !idEditando) {
-        setCategoria(cats[0].id); 
+      if (cats && cats.length > 0) {
+        setCategoria(cats[0].id);
       }
       setCargando(false);
     };
     cargarDatosIniciales();
   }, []);
 
-  // --- LÓGICA DE FILTRADO ---
+  const totalMios = useMemo(
+    () => biblioteca.filter((ej) => ej.editablePorMi).length,
+    [biblioteca]
+  );
+
   const ejerciciosFiltrados = useMemo(() => {
-    return biblioteca.filter(ej => {
+    return biblioteca.filter((ej) => {
       const coincideTexto = ej.nombre.toLowerCase().includes(busqueda.toLowerCase());
-      const coincideCategoria = filtroCategoria === 'todas' 
-        ? true 
-        : ej.categoriaId === parseInt(filtroCategoria);
-      return coincideTexto && coincideCategoria;
+      const coincideCategoria =
+        filtroCategoria === 'todas' ? true : ej.categoriaId === parseInt(filtroCategoria, 10);
+      const coincideOrigen =
+        filtroOrigen === 'todos'
+          ? true
+          : filtroOrigen === 'mios'
+            ? ej.editablePorMi
+            : ej.esOficial;
+      return coincideTexto && coincideCategoria && coincideOrigen;
     });
-  }, [biblioteca, busqueda, filtroCategoria]);
+  }, [biblioteca, busqueda, filtroCategoria, filtroOrigen]);
 
-
-  // --- HANDLERS ---
   const limpiarFormulario = () => {
     setIdEditando(null);
     setNombre('');
     setDescripcion('');
     setVideoUrl('');
     setCategoria(categorias.length > 0 ? categorias[0].id : '');
-    setReglas([]); 
-    setErroresCampos({}); 
-    // Restaurar valores por defecto del constructor de reglas
+    setReglas([]);
+    setErroresCampos({});
     setNuevaReglaArticulacion('rodilla_derecha');
     setNuevaReglaMin(70);
     setNuevaReglaMax(110);
     setNuevaReglaMensaje('Corrige la postura');
   };
 
-  const handleEditClick = (ejercicio) => {
-    console.log("Editando ejercicio:", ejercicio); // Debug
-    setIdEditando(ejercicio.id); // Guardamos el ID clave para el PUT
+  const cargarEnEditor = (ejercicio) => {
+    setIdEditando(ejercicio.id);
     setNombre(ejercicio.nombre);
     setDescripcion(ejercicio.descripcion || '');
     setVideoUrl(ejercicio.videoUrl || '');
-    setCategoria(ejercicio.categoriaId);
-    
-    // Recuperamos las reglas si existen
-    if (ejercicio.reglasPostura) {
-      // Si viene de la BD a veces es JSON string, a veces objeto. Aseguramos array.
-      setReglas(Array.isArray(ejercicio.reglasPostura) ? ejercicio.reglasPostura : []);
+    setCategoria(ejercicio.categoriaId || (categorias[0]?.id ?? ''));
+
+    if (Array.isArray(ejercicio.reglasPostura)) {
+      setReglas(ejercicio.reglasPostura);
     } else {
       setReglas([]);
     }
 
-    setErroresCampos({}); 
+    setErroresCampos({});
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (id) => {
-    if(!window.confirm("¿Seguro que quieres eliminarlo?")) return;
-    
-    const toastId = toast.loading('Borrando...');
+  const handleDuplicarOficial = async (ejercicio) => {
+    const toastId = toast.loading('Clonando a tu biblioteca personal...');
     try {
-      await api.delete(`/fisio/biblioteca/${id}`);
-      toast.success('Ejercicio eliminado', { id: toastId });
-      fetchBiblioteca();
+      const res = await api.post(`/fisio/biblioteca/${ejercicio.id}/duplicar`, {});
+      const copia = res.data.ejercicio;
+      toast.success('Copia creada. Ya puedes personalizar sus reglas IA en el formulario.', {
+        id: toastId
+      });
+      await fetchBiblioteca();
+      setFiltroOrigen('mios');
+      cargarEnEditor(copia);
     } catch (err) {
-      console.error(err);
-      toast.error('Error al borrar (¿está en uso?)', { id: toastId });
+      toast.error(err.response?.data?.msg || 'No se pudo duplicar el ejercicio.', { id: toastId });
     }
   };
 
-  // --- LÓGICA CONSTRUCTOR DE REGLAS (ORIGINAL) ---
+  const handleDelete = async (id) => {
+    if (!window.confirm('¿Eliminar este ejercicio de tu biblioteca personal?')) return;
+
+    const toastId = toast.loading('Borrando...');
+    try {
+      await api.delete(`/fisio/biblioteca/${id}`);
+      toast.success('Ejercicio eliminado de tu biblioteca.', { id: toastId });
+      if (idEditando === id) limpiarFormulario();
+      await fetchBiblioteca();
+    } catch (err) {
+      toast.error(err.response?.data?.msg || 'Error al borrar (¿está en uso?).', { id: toastId });
+    }
+  };
+
   const addRegla = () => {
-    // busca la config en el diccionario
     const config = ARTICULACIONES_DISPONIBLES[nuevaReglaArticulacion];
-    
+    const min = parseInt(nuevaReglaMin, 10);
+    const max = parseInt(nuevaReglaMax, 10);
+
+    if (Number.isNaN(min) || Number.isNaN(max) || min >= max) {
+      toast.error('El ángulo mínimo debe ser menor que el ángulo máximo.');
+      return;
+    }
+
     const nuevaRegla = {
       articulacion: nuevaReglaArticulacion,
       nombreLegible: config.label,
       puntos: config.puntos,
-      rangoCorrecto: [parseInt(nuevaReglaMin), parseInt(nuevaReglaMax)],
-      mensajeError: nuevaReglaMensaje
+      rangoCorrecto: [min, max],
+      mensajeError: nuevaReglaMensaje.trim() || 'Corrige la postura'
     };
 
     setReglas([...reglas, nuevaRegla]);
-    toast.success('Regla añadida');
+    toast.success('Regla biomecánica añadida');
   };
 
   const removeRegla = (index) => {
@@ -187,143 +208,132 @@ function FisioBibliotecaPage() {
     setReglas(nuevas);
   };
 
-  // --- SUBMIT DEL FORMULARIO ---
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErroresCampos({}); 
+    setErroresCampos({});
     const nuevosErrores = {};
     let hayError = false;
 
-    if (!nombre.trim()) { nuevosErrores.nombre = true; hayError = true; }
-    if (categoria === '') { nuevosErrores.categoria = true; hayError = true; }
+    if (!nombre.trim()) {
+      nuevosErrores.nombre = true;
+      hayError = true;
+    }
+    if (categoria === '') {
+      nuevosErrores.categoria = true;
+      hayError = true;
+    }
 
     if (hayError) {
       setErroresCampos(nuevosErrores);
-      toast.error('Revisa los campos marcados.');
+      toast.error('Revisa los campos obligatorios marcados.');
       return;
     }
 
-    const toastId = toast.loading('Guardando...');
-    
-    const datosEjercicio = { 
-      nombre, 
-      descripcion, 
-      videoUrl, 
-      categoriaId: categoria,
-      reglasPostura: reglas.length > 0 ? reglas : null 
+    const toastId = toast.loading('Guardando en tu biblioteca...');
+    const datosEjercicio = {
+      nombre: nombre.trim(),
+      descripcion: descripcion.trim() || null,
+      videoUrl: videoUrl.trim() || null,
+      categoriaId: Number(categoria),
+      reglasPostura: reglas.length > 0 ? reglas : null
     };
 
     try {
       if (idEditando) {
-        // PUT para actualizar
         await api.put(`/fisio/biblioteca/${idEditando}`, datosEjercicio);
-        toast.success('Ejercicio actualizado', { id: toastId });
+        toast.success('Ejercicio personalizado actualizado.', { id: toastId });
       } else {
-        // POST para crear
         await api.post('/fisio/biblioteca', datosEjercicio);
-        toast.success('Ejercicio creado', { id: toastId });
+        toast.success('Ejercicio añadido a tu biblioteca personal.', { id: toastId });
       }
-      
-      fetchBiblioteca();
-      limpiarFormulario();
 
+      await fetchBiblioteca();
+      limpiarFormulario();
     } catch (err) {
-      console.error(err);
       const msg = err.response?.data?.msg || 'Error al guardar.';
       toast.error(msg, { id: toastId });
     }
   };
 
-  // --- GESTIÓN CATEGORÍAS ---
-  const handleCategoriaSubmit = async (e) => {
-    e.preventDefault();
-    if (!nuevaCategoriaNombre.trim()) return;
-    const toastId = toast.loading('Creando categoría...');
-    try {
-      await api.post('/fisio/categorias', { nombre: nuevaCategoriaNombre });
-      setNuevaCategoriaNombre('');
-      fetchCategorias(); 
-      toast.success('Categoría creada', { id: toastId });
-    } catch (err) {
-      toast.error('Error al crear categoría', { id: toastId });
-    }
-  };
-
-  const handleCategoriaDelete = async (id) => {
-    if (!window.confirm('¿Borrar categoría?')) return;
-    const toastId = toast.loading('Borrando...');
-    try {
-      await api.delete(`/fisio/categorias/${id}`);
-      fetchCategorias();
-      toast.success('Categoría eliminada', { id: toastId });
-    } catch (err) {
-      toast.error('No se pudo borrar', { id: toastId });
-    }
-  };
-
   return (
     <div className="biblioteca-container">
-      <h2>Biblioteca de Ejercicios</h2>
-      
+      <h2>Biblioteca Clínica de Ejercicios</h2>
+
       <div className="biblioteca-layout">
-        
-        {/* === COLUMNA 1: FORMULARIO (RESTAURADO COMPLETO) === */}
+        {/* COLUMNA 1: EDITOR DE BIBLIOTECA PRIVADA DEL FISIOTERAPEUTA */}
         <div className="tarjeta form-biblioteca">
-          <h3>{idEditando ? 'Editar Ejercicio' : 'Añadir Nuevo Ejercicio'}</h3>
-          
+          <h3>{idEditando ? 'Personalizar Mi Ejercicio' : 'Crear Ejercicio Propio'}</h3>
+          <p className="nota-biblioteca">
+            Los cambios aquí se guardan en tu biblioteca personal sin alterar el Catálogo Oficial de tus compañeros.
+          </p>
+
           <form onSubmit={handleSubmit}>
             <div className="form-grupo">
               <label>Nombre del Ejercicio</label>
-              <input 
-                type="text" value={nombre} 
+              <input
+                type="text"
+                value={nombre}
                 className={erroresCampos.nombre ? 'input-error' : ''}
-                onChange={e => {
+                onChange={(e) => {
                   setNombre(e.target.value);
-                  if(erroresCampos.nombre) setErroresCampos({...erroresCampos, nombre: false});
-                }} 
+                  if (erroresCampos.nombre) setErroresCampos({ ...erroresCampos, nombre: false });
+                }}
               />
             </div>
 
             <div className="form-grupo">
               <label>Categoría</label>
-              <select 
-                value={categoria} 
+              <select
+                value={categoria}
                 className={erroresCampos.categoria ? 'input-error' : ''}
-                onChange={e => {
+                onChange={(e) => {
                   setCategoria(e.target.value);
-                  if(erroresCampos.categoria) setErroresCampos({...erroresCampos, categoria: false});
+                  if (erroresCampos.categoria) {
+                    setErroresCampos({ ...erroresCampos, categoria: false });
+                  }
                 }}
               >
-                <option value="" disabled>-- Selecciona una --</option>
-                {categorias.map(cat => (
-                  <option key={cat.id} value={cat.id}>{cat.nombre}</option>
+                <option value="" disabled>
+                  -- Selecciona una --
+                </option>
+                {categorias.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.nombre}
+                  </option>
                 ))}
               </select>
             </div>
 
             <div className="form-grupo">
-              <label>Descripción (Opcional)</label>
-              <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)}></textarea>
+              <label>Descripción / Indicaciones (Opcional)</label>
+              <textarea
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+              />
             </div>
 
             <div className="form-grupo">
-              <label>URL Video (Opcional)</label>
-              <input type="text" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://..." />
+              <label>URL Vídeo o GIF (Opcional)</label>
+              <input
+                type="text"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://..."
+              />
             </div>
 
-            <hr style={{margin: '1.5rem 0', borderTop: '1px solid #eee'}} />
-            
-            {/* === AQUÍ ESTÁ TU LÓGICA DE REGLAS ORIGINAL === */}
+            <hr style={{ margin: '1.5rem 0', borderTop: '1px solid var(--color-borde)' }} />
+
             <h4>Reglas de Corrección IA (Opcional)</h4>
-            
+
             <div className="constructor-reglas-box">
               <div className="form-grupo">
                 <label>Articulación a vigilar</label>
-                <select 
-                  value={nuevaReglaArticulacion} 
-                  onChange={e => setNuevaReglaArticulacion(e.target.value)}
+                <select
+                  value={nuevaReglaArticulacion}
+                  onChange={(e) => setNuevaReglaArticulacion(e.target.value)}
                 >
-                  {Object.keys(ARTICULACIONES_DISPONIBLES).map(key => (
+                  {Object.keys(ARTICULACIONES_DISPONIBLES).map((key) => (
                     <option key={key} value={key}>
                       {ARTICULACIONES_DISPONIBLES[key].label}
                     </option>
@@ -331,148 +341,178 @@ function FisioBibliotecaPage() {
                 </select>
               </div>
 
-              <div className="grupo-horizontal">
+              <div className="grupo-horizontal-bib">
                 <div className="form-grupo">
                   <label>Mínimo (º)</label>
-                  <input type="number" value={nuevaReglaMin} onChange={e => setNuevaReglaMin(e.target.value)} />
+                  <input
+                    type="number"
+                    value={nuevaReglaMin}
+                    onChange={(e) => setNuevaReglaMin(e.target.value)}
+                  />
                 </div>
                 <div className="form-grupo">
                   <label>Máximo (º)</label>
-                  <input type="number" value={nuevaReglaMax} onChange={e => setNuevaReglaMax(e.target.value)} />
+                  <input
+                    type="number"
+                    value={nuevaReglaMax}
+                    onChange={(e) => setNuevaReglaMax(e.target.value)}
+                  />
                 </div>
               </div>
 
               <div className="form-grupo">
-                <label>Mensaje de corrección</label>
-                <input 
-                  type="text" 
-                  value={nuevaReglaMensaje} 
-                  onChange={e => setNuevaReglaMensaje(e.target.value)} 
-                  placeholder="Ej: ¡No dobles tanto la rodilla!"
+                <label>Mensaje de corrección para el paciente</label>
+                <input
+                  type="text"
+                  value={nuevaReglaMensaje}
+                  onChange={(e) => setNuevaReglaMensaje(e.target.value)}
+                  placeholder="Ej: Mantén la rodilla alineada"
                 />
               </div>
 
-              <button type="button" onClick={addRegla} className="boton-add-regla" style={{width:'100%'}}>
-                + Añadir Regla
+              <button type="button" onClick={addRegla} className="boton-add-regla">
+                <Plus size={18} /> Añadir Regla Biomecánica
               </button>
             </div>
 
-            {/* Lista de reglas añadidas */}
             {reglas.length > 0 && (
               <ul className="lista-reglas-agregadas">
                 {reglas.map((regla, index) => (
                   <li key={index}>
                     <div className="info-regla">
                       <strong>{regla.nombreLegible || regla.articulacion}</strong>
-                      <span>{regla.rangoCorrecto[0]}º - {regla.rangoCorrecto[1]}º</span>
-                      <small>"{regla.mensajeError}"</small>
+                      <span className="tabular-nums">
+                        {regla.rangoCorrecto?.[0]}º – {regla.rangoCorrecto?.[1]}º
+                      </span>
+                      <small>&ldquo;{regla.mensajeError}&rdquo;</small>
                     </div>
-                    <button type="button" onClick={() => removeRegla(index)} className="boton-borrar-mini">X</button>
+                    <button
+                      type="button"
+                      onClick={() => removeRegla(index)}
+                      className="boton-borrar-mini"
+                    >
+                      &times;
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
-            
-            <hr style={{margin: '1.5rem 0', borderTop: '1px solid #eee'}} />
-            
+
+            <hr style={{ margin: '1.5rem 0', borderTop: '1px solid var(--color-borde)' }} />
+
             <button type="submit" className="boton-primario">
-              {idEditando ? 'Actualizar Ejercicio' : 'Guardar Ejercicio'}
+              {idEditando ? 'Guardar Cambios en Mi Copia' : 'Guardar en Mi Biblioteca'}
             </button>
-            
+
             {idEditando && (
-              <button type="button" className="boton-secundario" onClick={limpiarFormulario} style={{marginTop: '1rem'}}>
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={limpiarFormulario}
+                style={{ marginTop: '0.75rem', width: '100%' }}
+              >
                 Cancelar Edición
               </button>
             )}
           </form>
         </div>
 
-        {/* === COLUMNA 2: BUSCADOR Y LISTA (NUEVO DISEÑO) === */}
-        <div className="lista-biblioteca">
-          
-          <div className="tarjeta" style={{ marginBottom: '1rem' }}>
-            <h3 style={{fontSize:'1rem'}}>Categorías</h3>
-            <form onSubmit={handleCategoriaSubmit} className="form-inline-categoria">
-              <input 
-                type="text" 
-                value={nuevaCategoriaNombre}
-                onChange={e => setNuevaCategoriaNombre(e.target.value)}
-                placeholder="Nueva categoría..."
-              />
-              <button type="submit" className="boton-primario">+</button>
-            </form>
-            <div style={{display:'flex', flexWrap:'wrap', gap:'5px', marginTop:'10px'}}>
-                 {categorias.map(cat => (
-                    <span key={cat.id} style={{background:'#eee', padding:'2px 8px', borderRadius:'12px', fontSize:'0.8rem', display:'flex', alignItems:'center', gap:'5px'}}>
-                        {cat.nombre}
-                        <button onClick={() => handleCategoriaDelete(cat.id)} style={{border:'none', background:'transparent', color:'red', cursor:'pointer', fontWeight:'bold'}}>×</button>
-                    </span>
-                 ))}
+        {/* COLUMNA 2: EXPLORADOR DEL CATÁLOGO OFICIAL + MIS EJERCICIOS */}
+        <div className="tarjeta lista-biblioteca">
+          <div className="bib-header-row">
+            <h3 style={{ margin: 0 }}>Catálogo ({ejerciciosFiltrados.length})</h3>
+            <div className="filtros-origen">
+              <button
+                type="button"
+                className={filtroOrigen === 'todos' ? 'activo' : ''}
+                onClick={() => setFiltroOrigen('todos')}
+              >
+                Todos ({biblioteca.length})
+              </button>
+              <button
+                type="button"
+                className={filtroOrigen === 'mios' ? 'activo' : ''}
+                onClick={() => setFiltroOrigen('mios')}
+              >
+                Mis Ejercicios ({totalMios})
+              </button>
+              <button
+                type="button"
+                className={filtroOrigen === 'oficiales' ? 'activo' : ''}
+                onClick={() => setFiltroOrigen('oficiales')}
+              >
+                Oficiales ({biblioteca.length - totalMios})
+              </button>
             </div>
           </div>
-          
-          <div className="tarjeta">
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px'}}>
-                <h3 style={{margin:0}}>Catálogo ({ejerciciosFiltrados.length})</h3>
-                <small style={{color:'#666'}}>Total: {biblioteca.length}</small>
-            </div>
 
-            {/* Buscador y Filtros */}
-            <div className="barra-busqueda" style={{ display: 'flex', gap: '10px', marginBottom: '15px', background: '#f1f2f6', padding: '10px', borderRadius: '8px' }}>
-                <div style={{flex: 1}}>
-                    <input 
-                        type="text" 
-                        placeholder="🔍 Buscar por nombre..." 
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                        style={{width: '100%', padding: '8px', border: '1px solid #ddd', borderRadius: '6px'}}
-                    />
-                </div>
-                <div style={{flex: '0 0 150px'}}>
-                    <select 
-                        value={filtroCategoria} 
-                        onChange={(e) => setFiltroCategoria(e.target.value)}
-                        style={{width: '100%', padding: '8px', border: '1px solid #ddd', borderRadius: '6px'}}
-                    >
-                        <option value="todas">Todas</option>
-                        {categorias.map(cat => (
-                            <option key={cat.id} value={cat.id}>{cat.nombre}</option>
-                        ))}
-                    </select>
-                </div>
-            </div>
-
-            {cargando ? (
-              <div className="skeleton skeleton-box"></div>
-            ) : (
-                <div className="contenedor-catalogo" style={{ 
-                    height: '600px', 
-                    overflowY: 'auto',
-                    padding: '10px',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '8px',
-                    backgroundColor: '#f9f9f9'
-                }}>
-                    <div style={{ 
-                        display: 'grid', 
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', 
-                        gap: '15px' 
-                    }}>
-                        {ejerciciosFiltrados.map(ej => (
-                            <EjercicioCard key={ej.id} ejercicio={ej}>
-                                <div style={{display: 'flex', gap: '5px', marginTop: 'auto', paddingTop: '5px'}}>
-                                    <button onClick={() => handleEditClick(ej)} className="boton-editar" style={{flex:1, fontSize:'0.7rem', padding:'4px'}}>✏️</button>
-                                    <button onClick={() => handleDelete(ej.id)} className="boton-borrar" style={{flex:1, fontSize:'0.7rem', padding:'4px'}}>🗑️</button>
-                                </div>
-                            </EjercicioCard>
-                        ))}
-                        {ejerciciosFiltrados.length === 0 && (
-                            <p style={{gridColumn: '1 / -1', textAlign: 'center', color: '#999'}}>No hay resultados.</p>
-                        )}
-                    </div>
-                </div>
-            )}
+          <div className="barra-busqueda-bib">
+            <input
+              type="search"
+              placeholder="Buscar ejercicio por nombre..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <select
+              value={filtroCategoria}
+              onChange={(e) => setFiltroCategoria(e.target.value)}
+            >
+              <option value="todas">Todas las categorías</option>
+              {categorias.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.nombre}
+                </option>
+              ))}
+            </select>
           </div>
+
+          {cargando ? (
+            <p style={{ textAlign: 'center', padding: '2rem' }}>Cargando biblioteca...</p>
+          ) : (
+            <div className="contenedor-catalogo">
+              <div className="catalogo-grid">
+                {ejerciciosFiltrados.map((ej) => (
+                  <EjercicioCard key={ej.id} ejercicio={ej}>
+                    {ej.editablePorMi ? (
+                      <div style={{ display: 'flex', gap: '5px', width: '100%' }}>
+                        <button
+                          type="button"
+                          onClick={() => cargarEnEditor(ej)}
+                          className="boton-editar"
+                          style={{ flex: 1, fontSize: '0.75rem', padding: '5px' }}
+                        >
+                          <Pencil size={13} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(ej.id)}
+                          className="boton-borrar"
+                          style={{ fontSize: '0.75rem', padding: '5px 8px' }}
+                          title="Eliminar de mi biblioteca"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicarOficial(ej)}
+                        className="boton-duplicar"
+                        title="Crea tu copia personalizable con reglas IA"
+                      >
+                        <Copy size={13} /> Duplicar y personalizar
+                      </button>
+                    )}
+                  </EjercicioCard>
+                ))}
+                {ejerciciosFiltrados.length === 0 && (
+                  <p style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--color-texto-secundario)', padding: '2rem' }}>
+                    No se encontraron ejercicios con esos filtros.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

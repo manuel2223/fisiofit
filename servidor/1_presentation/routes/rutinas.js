@@ -1,70 +1,55 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/authMiddleware');
-const { Rutina, Ejercicio, Usuario, Resultado } = require('../../3_domain/models'); 
+const validate = require('../middleware/validateMiddleware');
+const PacienteRutinaUseCases = require('../../2_application/use_cases/rutinas/PacienteRutinaUseCases');
+const { feedbackResultadoSchema } = require('../validators/fisioSchemas');
 
+function handleRutinaError(res, error, fallback = 'Error interno del servidor.') {
+  if (error.name === 'AppError') {
+    return res.status(error.statusCode).json({ msg: error.message });
+  }
+  console.error('Error en /api/rutinas:', error);
+  return res.status(500).json({ msg: fallback });
+}
 
+// GET /api/rutinas (Rutinas asignadas al paciente autenticado)
 router.get('/', authMiddleware, async (req, res) => {
   try {
-    const rutinas = await Rutina.findAll({
-      where: { pacienteAsignadoId: req.usuario.id },
-      include: [
-        { model: Ejercicio, as: 'ejercicios' }, 
-        { model: Usuario, as: 'fisioterapeutaCreador', attributes: ['nombre'] } 
-      ]
-    });
-    res.json(rutinas);
-
+    const rutinas = await PacienteRutinaUseCases.obtenerMisRutinas(req.usuario.id);
+    return res.json(rutinas);
   } catch (error) {
-    console.error(error.message); 
-    res.status(500).send('Error del Servidor');
+    return handleRutinaError(res, error);
   }
 });
 
-
-// OBTENER UN EJERCICIO ESPECÍFICO 
-// GET /api/rutinas/ejercicio/:id
-router.get('/ejercicio/:id', [authMiddleware], async (req, res) => {
+// GET /api/rutinas/ejercicio/:id (Comprueba propiedad antes de cargar reglas IA)
+router.get('/ejercicio/:id', authMiddleware, async (req, res) => {
   try {
-    const ejercicio = await Ejercicio.findByPk(req.params.id);
-    if (!ejercicio) {
-      return res.status(404).json({ msg: 'Ejercicio no encontrado.' });
-    }
-
-    // Comprueba que este ejercicio pertenece a una rutina de este paciente
-    const rutina = await Rutina.findByPk(ejercicio.rutinaId);
-    if (rutina.pacienteAsignadoId !== req.usuario.id) {
-      return res.status(403).json({ msg: 'Acceso denegado.' });
-    }
-
-    res.json(ejercicio);
-
+    const ejercicio = await PacienteRutinaUseCases.obtenerEjercicioParaEntrenar({
+      pacienteId: req.usuario.id,
+      ejercicioId: Number(req.params.id)
+    });
+    return res.json(ejercicio);
   } catch (error) {
-    console.error('Error al obtener ejercicio:', error);
-    res.status(500).json({ msg: 'Error interno del servidor.' });
+    return handleRutinaError(res, error);
   }
 });
 
-// GUARDAR EL FEEDBACK DEL PACIENTE 
-// POST /api/rutinas/feedback
-router.post('/feedback', [authMiddleware], async (req, res) => {
-  const { ejercicioId, dificultad, dolor, comentarios } = req.body;
-  const pacienteId = req.usuario.id;
-
+// POST /api/rutinas/feedback (Cierra V-05: verifica que el ejercicio pertenece al paciente)
+router.post('/feedback', [authMiddleware, validate(feedbackResultadoSchema)], async (req, res) => {
   try {
-    const nuevoResultado = await Resultado.create({
-      ejercicioId,
-      pacienteId,
-      dificultad,
-      dolor,
-      comentarios
+    const resultado = await PacienteRutinaUseCases.registrarFeedback({
+      pacienteId: req.usuario.id,
+      ...req.body,
+      ip: req.ip
     });
-
-    res.status(201).json({ msg: 'Feedback guardado correctamente.', resultado: nuevoResultado });
-
+    return res.status(201).json({
+      msg: 'Progreso guardado correctamente.',
+      resultado
+    });
   } catch (error) {
-    console.error('Error al guardar feedback:', error);
-    res.status(500).json({ msg: 'Error al guardar el progreso.' });
+    return handleRutinaError(res, error, 'Error al guardar el progreso.');
   }
 });
 

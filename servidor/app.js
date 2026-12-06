@@ -1,37 +1,52 @@
 const express = require('express');
-const sequelize = require('./4_infrastructure/database/db'); 
-const cors = require('cors'); 
+const cors = require('cors');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
+const env = require('./4_infrastructure/database/env');
 require('./3_domain/models');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-app.use(cors()); 
-app.use(express.json());
+const allowedOrigins = new Set([
+  env.CLIENT_URL,
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:8080'
+]);
 
-// Ruta de prueba
+app.use(
+  helmet({
+    crossOriginResourcePolicy: false
+  })
+);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origen no permitido por CORS'));
+    },
+    credentials: true
+  })
+);
+
+app.use(cookieParser());
+app.use(express.json({ limit: '250kb' }));
+
 app.get('/', (req, res) => {
-  res.send('API de FisioApp funcionando correctamente!');
+  res.send('API de FisioFit funcionando correctamente.');
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', env: env.NODE_ENV });
 });
 
 app.use('/api/auth', require('./1_presentation/routes/auth'));
+app.use('/api/admin', require('./1_presentation/routes/admin'));
 app.use('/api/citas', require('./1_presentation/routes/citas'));
 app.use('/api/fisio', require('./1_presentation/routes/fisio'));
 app.use('/api/rutinas', require('./1_presentation/routes/rutinas'));
 
-// Sincronización con la base de datos
-async function startServer() {
-  try {
-    // CUIDADO con force: false, si se pone a true se borra toda la BD (solo para hacer cambios y pruebas)
-    await sequelize.sync({ force: false }); 
-    console.log('Base de datos sincronizada correctamente.');
-    
-    app.listen(PORT, () => {
-      console.log(`Servidor corriendo en http://localhost:${PORT}`);
-    });
-  } catch (error) {
-    console.error('Error al sincronizar la base de datos:', error);
-  }
-}
-
-startServer();
+module.exports = app;

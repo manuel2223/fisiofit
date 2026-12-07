@@ -156,6 +156,14 @@ module.exports = {
         updatedAt: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') }
       });
     } else {
+      await ensureColumn('Ejercicios', 'categoriaId', {
+        type: Sequelize.INTEGER,
+        allowNull: true
+      });
+      await ensureColumn('Ejercicios', 'reglasPostura', {
+        type: Sequelize.JSON,
+        allowNull: true
+      });
       await ensureColumn('Ejercicios', 'descansoSegundos', {
         type: Sequelize.INTEGER,
         allowNull: false,

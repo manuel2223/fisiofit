@@ -136,4 +136,58 @@ describe('Motor Geométrico 3D, Filtro 1€ y Máquina de Estados Biomecánica (
     expect(state.anguloMinAlcanzado).toBeCloseTo(88.0, 0);
     expect(state.anguloMaxAlcanzado).toBeCloseTo(170.0, 0);
   });
+
+  it('selecciona automáticamente la pierna más cercana a cámara (Z negativo) evitando saltos por auto-oclusión al girar en sentadilla (Micro-paso 4D)', () => {
+    const engine = new BiomechanicalSessionEngine({
+      reglasPostura: PLANTILLAS_CLINICAS_IA.sentadilla_terapeutica,
+      seriesObjetivo: 1,
+      repeticionesObjetivo: 3,
+      descansoSegundos: 0
+    });
+
+    // Paciente abajo en sentadilla (90º reales) girado mostrando su perfil izquierdo a la cámara:
+    // - Pierna izquierda (delantera, z = -0.12m, score = 0.90) mide 90º limpios.
+    // - Pierna derecha (trasera semitapada, z = +0.12m, score = 0.82 -> diferencia de score < 0.18) sufre distorsión Z a ~128º.
+    const poseGiradaAbajo = [
+      {
+        name: 'right_shoulder',
+        x: 310,
+        y: 130,
+        score: 0.82,
+        world: { x: -0.25, y: -0.75, z: 0.12 }
+      },
+      {
+        name: 'left_shoulder',
+        x: 300,
+        y: 130,
+        score: 0.91,
+        world: { x: -0.25, y: -0.75, z: -0.12 }
+      },
+      // Pierna derecha (detrás, ocluida con error Z fuerte en rodilla)
+      { name: 'right_hip', x: 310, y: 260, score: 0.83, world: { x: -0.3, y: -0.3, z: 0.12 } },
+      { name: 'right_knee', x: 350, y: 270, score: 0.81, world: { x: -0.05, y: 0.0, z: 0.34 } },
+      { name: 'right_ankle', x: 310, y: 390, score: 0.82, world: { x: -0.3, y: 0.3, z: 0.12 } },
+      // Pierna izquierda (delante, más cerca de la cámara en Z = -0.12m y 90º exactos)
+      { name: 'left_hip', x: 300, y: 260, score: 0.91, world: { x: -0.3, y: -0.3, z: -0.12 } },
+      { name: 'left_knee', x: 340, y: 270, score: 0.89, world: { x: 0.0, y: 0.0, z: -0.12 } },
+      { name: 'left_ankle', x: 300, y: 390, score: 0.90, world: { x: -0.3, y: 0.3, z: -0.12 } }
+    ];
+
+    const snap = engine.update(poseGiradaAbajo, 100);
+    const guiaMotora = snap.guiasDibujo.find((g) => g.tipo === 'motora');
+
+    expect(guiaMotora.verticeName).toBe('left_knee');
+    expect(snap.anguloActual).toBe(90);
+  });
+
+  it('atenúa pequeñas alucinaciones monoculares en Z cuando la extremidad está extendida en el plano XY (Micro-paso 4D)', () => {
+    // Pierna totalmente recta en bipedestación (180º en XY), pero con 8 cm de desvío espurio en Z sobre la rodilla
+    const hipRecta = { world: { x: 0, y: -0.42, z: 0 } };
+    const kneeRuidoZ = { world: { x: 0, y: 0, z: -0.08 } };
+    const ankleRecto = { world: { x: 0, y: 0.42, z: 0 } };
+
+    const anguloEstabilizado = calculateAngle3D(hipRecta, kneeRuidoZ, ankleRecto);
+    // Sin estabilización planar caería a ~158º; con estabilización supera 172º entrando holgadamente en reposo [155º, 180º]
+    expect(anguloEstabilizado).toBeGreaterThan(172);
+  });
 });

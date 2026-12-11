@@ -266,6 +266,36 @@ router.get('/stats', [authMiddleware, fisioMiddleware], async (req, res) => {
   }
 });
 
+// GET /api/fisio/alertas (Bandeja de alertas clínicas EVA >= 7 de la cartera del fisio)
+router.get('/alertas', [authMiddleware, fisioMiddleware], async (req, res) => {
+  try {
+    const alertas = await FisioUseCases.listarMisAlertas({
+      fisioterapeutaId: req.usuario.id,
+      incluirRevisadas: req.query.incluirRevisadas === 'true'
+    });
+    return res.json(alertas);
+  } catch (error) {
+    return handleFisioError(res, error, 'Error al obtener alertas clínicas.');
+  }
+});
+
+// PATCH /api/fisio/alertas/:id/revisar (Acuse de recibo clínico auditado en RGPD)
+router.patch('/alertas/:id/revisar', [authMiddleware, fisioMiddleware], async (req, res) => {
+  try {
+    const alerta = await FisioUseCases.marcarAlertaRevisada({
+      fisioterapeutaId: req.usuario.id,
+      resultadoId: Number(req.params.id),
+      ip: req.ip
+    });
+    return res.json({
+      msg: 'Alerta clínica marcada como revisada.',
+      alerta
+    });
+  } catch (error) {
+    return handleFisioError(res, error, 'Error al revisar la alerta clínica.');
+  }
+});
+
 // GET /api/fisio/horario
 router.get('/horario', [authMiddleware, fisioMiddleware], async (req, res) => {
   try {

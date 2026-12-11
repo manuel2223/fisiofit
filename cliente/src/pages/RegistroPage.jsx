@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './RegistroPage.css';
 
 function RegistroPage() {
   const [nombre, setNombre] = useState('');
@@ -77,7 +76,7 @@ function RegistroPage() {
         consentimientoRgpd
       });
 
-      toast.success('¡Cuenta creada! Ya puedes iniciar sesión.', { id: toastId });
+      toast.success('Cuenta creada. Ya puedes iniciar sesión.', { id: toastId });
       navigate('/login');
     } catch (errorApi) {
       const msg = errorApi.response?.data?.msg || 'Ocurrió un error al registrar la cuenta.';
@@ -89,19 +88,23 @@ function RegistroPage() {
   };
 
   return (
-    <div className="registro-container">
-      <form className="registro-form tarjeta" onSubmit={handleSubmit} noValidate>
-        <h2>Alta de Paciente</h2>
-        <p className="subtitulo-registro">
-          Accede a tus reservas de fisioterapia y rutinas guiadas. El personal sanitario es dado de alta por administración.
-        </p>
+    <div className="auth-shell">
+      <form className="auth-card auth-card-wide" onSubmit={handleSubmit} noValidate>
+        <header className="auth-header">
+          <h1>Alta de paciente</h1>
+          <p>
+            Reserva cita con nuestros fisioterapeutas y recibe tus pautas domiciliarias. El personal
+            colegiado es dado de alta por dirección clínica.
+          </p>
+        </header>
 
         <div className="form-grupo">
-          <label htmlFor="nombre">Nombre Completo</label>
+          <label htmlFor="nombre">Nombre y apellidos</label>
           <input
             type="text"
             id="nombre"
             autoComplete="name"
+            placeholder="Ej: Laura Sánchez Martín"
             value={nombre}
             className={erroresCampos.nombre ? 'input-error' : ''}
             onChange={(e) => {
@@ -112,11 +115,12 @@ function RegistroPage() {
         </div>
 
         <div className="form-grupo">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Correo electrónico</label>
           <input
             type="email"
             id="email"
             autoComplete="email"
+            placeholder="nombre@correo.com"
             value={email}
             className={erroresCampos.email ? 'input-error' : ''}
             onChange={(e) => {
@@ -126,40 +130,44 @@ function RegistroPage() {
           />
         </div>
 
-        <div className="form-grupo">
-          <label htmlFor="password">Contraseña (mínimo 8 caracteres)</label>
-          <input
-            type="password"
-            id="password"
-            autoComplete="new-password"
-            value={password}
-            className={erroresCampos.password ? 'input-error' : ''}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (erroresCampos.password) {
-                setErroresCampos({ ...erroresCampos, password: false, password2: false });
-              }
-            }}
-          />
+        <div className="form-row-2">
+          <div className="form-grupo">
+            <label htmlFor="password">Contraseña (mín. 8)</label>
+            <input
+              type="password"
+              id="password"
+              autoComplete="new-password"
+              value={password}
+              className={erroresCampos.password ? 'input-error' : ''}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (erroresCampos.password) {
+                  setErroresCampos({ ...erroresCampos, password: false, password2: false });
+                }
+              }}
+            />
+          </div>
+
+          <div className="form-grupo">
+            <label htmlFor="password2">Confirmar contraseña</label>
+            <input
+              type="password"
+              id="password2"
+              autoComplete="new-password"
+              value={password2}
+              className={erroresCampos.password2 ? 'input-error' : ''}
+              onChange={(e) => {
+                setPassword2(e.target.value);
+                if (erroresCampos.password2) {
+                  setErroresCampos({ ...erroresCampos, password2: false });
+                }
+              }}
+            />
+          </div>
         </div>
 
-        <div className="form-grupo">
-          <label htmlFor="password2">Confirmar Contraseña</label>
-          <input
-            type="password"
-            id="password2"
-            autoComplete="new-password"
-            value={password2}
-            className={erroresCampos.password2 ? 'input-error' : ''}
-            onChange={(e) => {
-              setPassword2(e.target.value);
-              if (erroresCampos.password2) setErroresCampos({ ...erroresCampos, password2: false });
-            }}
-          />
-        </div>
-
-        <div className={`caja-rgpd ${erroresCampos.rgpd ? 'caja-rgpd-error' : ''}`}>
-          <label className="rgpd-label">
+        <div className={`rgpd-consent-box ${erroresCampos.rgpd ? 'error' : ''}`}>
+          <label className="rgpd-consent-label">
             <input
               type="checkbox"
               checked={consentimientoRgpd}
@@ -169,16 +177,18 @@ function RegistroPage() {
               }}
             />
             <span>
-              Consiento expresamente el tratamiento de mis datos clínicos de rehabilitación (Art. 9 RGPD y LOPDGDD) por el equipo de la clínica. La cámara de corrección postural se procesa localmente en mi navegador sin enviar imágenes al servidor.
+              Consiento expresamente el tratamiento de mis datos clínicos de rehabilitación (Art. 9
+              RGPD y LOPDGDD) por el equipo sanitario de la clínica. La visión artificial 3D se
+              ejecuta localmente en mi navegador sin enviar imágenes al servidor.
             </span>
           </label>
         </div>
 
-        <button type="submit" className="boton-primario">
-          Crear Cuenta de Paciente
+        <button type="submit" className="boton-primario btn-block">
+          Crear cuenta de paciente
         </button>
 
-        <p className="link-login">
+        <p className="auth-footer-note">
           ¿Ya tienes cuenta? <Link to="/login">Inicia sesión aquí</Link>
         </p>
       </form>

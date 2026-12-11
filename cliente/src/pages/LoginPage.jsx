@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './LoginPage.css';
 
 function LoginPage() {
   const [email, setEmail] = useState('');
@@ -41,47 +40,55 @@ function LoginPage() {
     if (hayError) {
       setErroresCampos(nuevosErrores);
       if (!mensajeEspecificoMostrado) {
-        toast.error('Por favor, rellena los campos correctamente.');
+        toast.error('Completa tu correo y contraseña para acceder.');
       }
       return;
     }
 
-    const toastId = toast.loading('Iniciando sesión...');
+    const toastId = toast.loading('Verificando credenciales...');
 
     try {
       const respuesta = await api.post('/auth/login', { email, password });
       const { token, rol, usuario } = respuesta.data;
 
       login(token, rol, usuario);
-      toast.success(`¡Hola de nuevo${usuario?.nombre ? `, ${usuario.nombre.split(' ')[0]}` : ''}!`, {
-        id: toastId
-      });
+      toast.success(
+        `Bienvenido${usuario?.nombre ? `, ${usuario.nombre.split(' ')[0]}` : ''}`,
+        { id: toastId }
+      );
 
       if (rol === 'fisioterapeuta') {
         navigate('/fisio/dashboard');
       } else if (rol === 'admin') {
         navigate('/admin/dashboard');
       } else {
-        navigate('/');
+        navigate('/rutinas');
       }
     } catch (errorApi) {
-      const msg = errorApi.response?.data?.msg || 'Error al iniciar sesión.';
+      const msg = errorApi.response?.data?.msg || 'Credenciales incorrectas.';
       setErroresCampos({ email: true, password: true });
       toast.error(msg, { id: toastId });
     }
   };
 
   return (
-    <div className="login-container">
-      <form className="login-form tarjeta" onSubmit={handleSubmit} noValidate>
-        <h2>Iniciar Sesión</h2>
+    <div className="auth-shell">
+      <form className="auth-card" onSubmit={handleSubmit} noValidate>
+        <header className="auth-header">
+          <h1>Accede a tu espacio clínico</h1>
+          <p>
+            Consulta tus pautas biomecánicas 3D, gestiona tus citas o entra a tu consola
+            profesional.
+          </p>
+        </header>
 
         <div className="form-grupo">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Correo electrónico</label>
           <input
             type="email"
             id="email"
             autoComplete="email"
+            placeholder="nombre@correo.com"
             value={email}
             className={erroresCampos.email ? 'input-error' : ''}
             onChange={(e) => {
@@ -92,9 +99,9 @@ function LoginPage() {
         </div>
 
         <div className="form-grupo">
-          <div className="label-row-password">
+          <div className="form-label-row">
             <label htmlFor="password">Contraseña</label>
-            <Link to="/olvide-password" className="link-olvide">
+            <Link to="/olvide-password" className="form-inline-link">
               ¿Has olvidado tu contraseña?
             </Link>
           </div>
@@ -111,12 +118,12 @@ function LoginPage() {
           />
         </div>
 
-        <button type="submit" className="boton-primario">
-          Entrar
+        <button type="submit" className="boton-primario btn-block" style={{ marginTop: '0.4rem' }}>
+          Iniciar sesión
         </button>
 
-        <p className="link-registro">
-          ¿Eres paciente nuevo? <Link to="/registro">Crea tu cuenta aquí</Link>
+        <p className="auth-footer-note">
+          ¿Eres paciente nuevo? <Link to="/registro">Crea tu cuenta de paciente</Link>
         </p>
       </form>
     </div>

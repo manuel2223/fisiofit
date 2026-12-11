@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Users,
   Stethoscope,
@@ -17,10 +18,19 @@ import {
 import api from '../api';
 import toast from 'react-hot-toast';
 import EjercicioCard from '../components/EjercicioCard';
-import './AdminDashboardPage.css';
+
+const TABS_ADMIN_VALIDAS = new Set(['equipo', 'pacientes', 'catalogo', 'festivos', 'auditoria']);
 
 function AdminDashboardPage() {
-  const [tabActiva, setTabActiva] = useState('equipo');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabUrl = searchParams.get('tab');
+  const tabActiva = TABS_ADMIN_VALIDAS.has(tabUrl) ? tabUrl : 'equipo';
+  const setTabActiva = useCallback(
+    (nuevaTab) => {
+      setSearchParams({ tab: nuevaTab }, { replace: true });
+    },
+    [setSearchParams]
+  );
   const [cargando, setCargando] = useState(true);
 
   // Datos generales del panel
@@ -342,47 +352,61 @@ function AdminDashboardPage() {
 
   if (cargando) {
     return (
-      <div className="admin-container">
-        <h2>Cargando dirección clínica...</h2>
+      <div className="page-shell-wide" aria-busy="true">
+        <div className="skeleton-block" style={{ height: '110px', marginBottom: '1.5rem' }} />
+        <div className="skeleton-block" style={{ height: '380px' }} />
       </div>
     );
   }
 
   return (
-    <div className="admin-container">
-      <header className="admin-header">
+    <div className="page-shell-wide">
+      <header className="page-header">
         <div>
           <h1>Administración y Gobierno Clínico</h1>
-          <p>Gestión de personal sanitario colegiado, cartera de pacientes, catálogo base y auditoría RGPD.</p>
+          <p className="page-subtitle">
+            Gestión de personal sanitario colegiado, cartera de pacientes, catálogo oficial MP4 y
+            auditoría RGPD.
+          </p>
         </div>
       </header>
 
-      {/* Franja de Indicadores Globales */}
+      {/* Lámina Unificada de Indicadores Globales */}
       {kpis && (
-        <section className="admin-kpi-strip tarjeta" aria-label="Indicadores globales de la clínica">
-          <div className="admin-kpi-item">
-            <span className="admin-kpi-label">Fisioterapeutas Activos</span>
-            <strong className="admin-kpi-value tabular-nums">{kpis.fisiosActivos}</strong>
+        <section
+          className="metrics-ledger tabular-nums"
+          aria-label="Indicadores globales de la clínica"
+        >
+          <div className="metric-cell">
+            <span className="metric-label">Fisioterapeutas Activos</span>
+            <div className="metric-value">{kpis.fisiosActivos}</div>
+            <span className="metric-foot">Plantilla colegiada</span>
           </div>
-          <div className="admin-kpi-item">
-            <span className="admin-kpi-label">Pacientes Activos</span>
-            <strong className="admin-kpi-value tabular-nums">{kpis.pacientesActivos}</strong>
+          <div className="metric-cell">
+            <span className="metric-label">Pacientes Activos</span>
+            <div className="metric-value">{kpis.pacientesActivos}</div>
+            <span className="metric-foot">Con consentimiento RGPD</span>
           </div>
-          <div className="admin-kpi-item">
-            <span className="admin-kpi-label">Citas Hoy (Clínica)</span>
-            <strong className="admin-kpi-value tabular-nums">{kpis.citasHoy}</strong>
+          <div className="metric-cell">
+            <span className="metric-label">Citas Hoy (Clínica)</span>
+            <div className="metric-value">{kpis.citasHoy}</div>
+            <span className="metric-foot">En todas las agendas</span>
           </div>
-          <div className="admin-kpi-item">
-            <span className="admin-kpi-label">Catálogo Oficial</span>
-            <strong className="admin-kpi-value tabular-nums">{kpis.ejerciciosOficiales}</strong>
+          <div className="metric-cell">
+            <span className="metric-label">Catálogo Oficial</span>
+            <div className="metric-value">{kpis.ejerciciosOficiales}</div>
+            <span>
+              <span className="mint-pill">Vídeos 720p ES</span>
+            </span>
           </div>
-          <div className="admin-kpi-item">
-            <span className="admin-kpi-label">Alertas EVA &ge; 7</span>
-            <strong
-              className={`admin-kpi-value tabular-nums ${kpis.alertasDolorPendientes > 0 ? 'texto-peligro' : ''}`}
+          <div className={`metric-cell ${kpis.alertasDolorPendientes > 0 ? 'alert-tint' : ''}`}>
+            <span className="metric-label">Alertas EVA &ge; 7</span>
+            <div
+              className={`metric-value ${kpis.alertasDolorPendientes > 0 ? 'texto-peligro' : ''}`}
             >
               {kpis.alertasDolorPendientes}
-            </strong>
+            </div>
+            <span className="metric-foot">Pendientes en clínica</span>
           </div>
         </section>
       )}

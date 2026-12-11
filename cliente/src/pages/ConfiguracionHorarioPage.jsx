@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { CalendarOff, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './ConfiguracionHorarioPage.css';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -119,18 +118,23 @@ function ConfiguracionHorarioPage() {
 
   if (cargando) {
     return (
-      <div className="container-horario">
-        <h3>Cargando agenda...</h3>
+      <div className="page-shell-narrow" aria-busy="true">
+        <div className="skeleton-block" style={{ height: '380px' }} />
       </div>
     );
   }
 
   return (
-    <div className="container-horario">
-      <h2>Configuración de Agenda y Ausencias</h2>
-      <p className="subtitulo">
-        Define tu jornada recurrente semanal (incluyendo fines de semana si abres consulta) y tus vacaciones o días bloqueados.
-      </p>
+    <div className="page-shell-narrow">
+      <header className="page-header">
+        <div>
+          <h1>Configuración de Agenda y Ausencias</h1>
+          <p className="page-subtitle">
+            Define tu jornada semanal recurrente (incluyendo fines de semana si abres consulta) y
+            registra vacaciones o bloqueos puntuales.
+          </p>
+        </div>
+      </header>
 
       {/* TARJETA 1: HORARIO SEMANAL RECURRENTE */}
       <div className="tarjeta horario-card" style={{ marginBottom: '2rem' }}>

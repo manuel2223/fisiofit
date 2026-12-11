@@ -1,0 +1,510 @@
+/* =========================================================================
+   APPSHELL HÍBRIDO FISIOFIT 2.0
+   - Modo Topbar Horizontal: Web Pública y Rol Paciente
+   - Modo Sidebar Clínica Lateral: Roles Fisioterapeuta y Administrador
+   ========================================================================= */
+
+/* --- MODO 1: TOPBAR PÚBLICA Y PACIENTE --- */
+
+.public-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.public-main {
+  flex: 1;
+}
+
+.topbar-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(255, 255, 255, 0.93);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.topbar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  min-height: 64px;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+}
+
+.shell-brand-img {
+  height: 35px;
+  width: auto;
+  display: block;
+}
+
+.shell-brand-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--color-acento);
+  color: var(--color-acento-texto);
+  letter-spacing: 0.01em;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  height: 64px;
+}
+
+.topbar-nav li {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-link {
+  position: relative;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-texto-secundario);
+  text-decoration: none;
+  transition: color 150ms var(--ease-out);
+}
+
+.topbar-link:hover {
+  color: var(--color-texto);
+}
+
+.topbar-link.active {
+  color: var(--color-principal-hover);
+  font-weight: 600;
+}
+
+.topbar-link.active::after {
+  content: '';
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px 2px 0 0;
+  background-color: var(--color-principal);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.topbar-login-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+  text-decoration: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radio-sm);
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.topbar-login-link:hover {
+  color: var(--color-texto);
+  background-color: var(--color-fondo);
+}
+
+.topbar-cta {
+  padding: 0.52rem 1rem;
+  font-size: 0.88rem;
+}
+
+.topbar-user-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.topbar-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 4px 11px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+  text-decoration: none;
+  color: var(--color-texto);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.topbar-user-pill:hover,
+.topbar-user-pill.active {
+  border-color: var(--color-principal);
+  background-color: var(--color-principal-suave);
+}
+
+.shell-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background-color: var(--color-principal);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.topbar-user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.18;
+}
+
+.topbar-user-name {
+  font-size: 0.81rem;
+  font-weight: 600;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-user-role {
+  font-size: 0.69rem;
+  color: var(--color-texto-secundario);
+}
+
+.shell-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radio-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.shell-logout-btn:hover {
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
+/* Pie Público / Paciente Limpio */
+.public-footer {
+  margin-top: 4rem;
+  border-top: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+  padding: 1.65rem 1.5rem;
+}
+
+.public-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--color-texto-secundario);
+}
+
+.public-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.public-footer-links a {
+  color: var(--color-texto-secundario);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.public-footer-links a:hover {
+  color: var(--color-principal);
+}
+
+/* --- MODO 2: SIDEBAR CLÍNICA LATERAL (FISIO Y ADMIN) --- */
+
+.clinical-shell {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  min-height: 100vh;
+  background-color: var(--color-fondo);
+}
+
+.clinical-sidebar {
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--color-borde);
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 0.9rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 45;
+}
+
+.clinical-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2rem 0.5rem 1.15rem;
+  border-bottom: 1px solid var(--color-borde);
+  margin-bottom: 1rem;
+}
+
+.clinical-nav-section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-texto-atenuado);
+  padding: 0.35rem 0.7rem 0.45rem;
+}
+
+.clinical-nav-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.clinical-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radio-sm);
+  border: 1px solid transparent;
+  color: var(--color-texto-secundario);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+
+.clinical-nav-link-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.clinical-nav-link-left span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clinical-nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.72);
+  color: var(--color-texto);
+}
+
+.clinical-nav-link.active {
+  background-color: var(--color-superficie);
+  border-color: var(--color-borde);
+  color: var(--color-principal-hover);
+  font-weight: 600;
+  box-shadow: var(--sombra-suave);
+}
+
+.clinical-nav-link.active svg {
+  color: var(--color-principal);
+}
+
+.sidebar-alert-badge {
+  background-color: var(--color-peligro);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sidebar-mint-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--color-acento-hover);
+  flex-shrink: 0;
+}
+
+.clinical-sidebar-footer {
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-borde);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.clinical-user-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.25rem;
+  border-radius: var(--radio-sm);
+  flex: 1;
+}
+
+.clinical-user-card:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+.clinical-user-card .shell-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.clinical-user-meta {
+  min-width: 0;
+}
+
+.clinical-user-name {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clinical-user-sub {
+  font-size: 0.72rem;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clinical-workspace {
+  min-width: 0;
+  padding: 0.25rem 0 2.5rem;
+}
+
+/* Barra superior móvil para la Sidebar clínica */
+.clinical-mobile-bar {
+  display: none;
+}
+
+.clinical-backdrop {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .topbar-inner {
+    height: auto;
+    padding: 0.7rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .topbar-nav {
+    height: auto;
+    order: 3;
+    width: 100%;
+    border-top: 1px solid var(--color-borde);
+    padding-top: 0.45rem;
+    overflow-x: auto;
+  }
+
+  .topbar-link {
+    padding: 0.4rem 0.65rem;
+  }
+
+  .topbar-link.active::after {
+    bottom: 0;
+  }
+
+  .clinical-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .clinical-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.15rem;
+    background-color: var(--color-superficie);
+    border-bottom: 1px solid var(--color-borde);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radio-sm);
+    border: 1px solid var(--color-borde);
+    background: var(--color-superficie);
+    color: var(--color-texto);
+    cursor: pointer;
+  }
+
+  .clinical-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 268px;
+    transform: translateX(-100%);
+    transition: transform 220ms var(--ease-out);
+    box-shadow: var(--sombra-media);
+  }
+
+  .clinical-sidebar.abierta {
+    transform: translateX(0);
+  }
+
+  .clinical-backdrop.visible {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 35, 36, 0.42);
+    z-index: 42;
+  }
+}

@@ -67,11 +67,15 @@ export class PoseOneEuroSmoother {
   constructor({
     minCutoff2D = 1.4,
     beta2D = 0.015,
-    minCutoff3D = 1.1,
-    beta3D = 0.45
+    minCutoff3D = 1.15,
+    beta3D = 0.42,
+    minCutoffZ = 0.65,
+    betaZ = 0.18
   } = {}) {
     this.config2D = { minCutoff: minCutoff2D, beta: beta2D, dCutoff: 1.0 };
-    this.config3D = { minCutoff: minCutoff3D, beta: beta3D, dCutoff: 1.0 };
+    this.config3DXY = { minCutoff: minCutoff3D, beta: beta3D, dCutoff: 1.0 };
+    // El eje Z monocular presenta mayor varianza de alta frecuencia que X/Y; se filtra con corte más estricto
+    this.config3DZ = { minCutoff: minCutoffZ, beta: betaZ, dCutoff: 1.0 };
     this.channels = new Map();
   }
 
@@ -84,9 +88,9 @@ export class PoseOneEuroSmoother {
       this.channels.set(name, {
         x2d: new ScalarOneEuroFilter(this.config2D),
         y2d: new ScalarOneEuroFilter(this.config2D),
-        x3d: new ScalarOneEuroFilter(this.config3D),
-        y3d: new ScalarOneEuroFilter(this.config3D),
-        z3d: new ScalarOneEuroFilter(this.config3D)
+        x3d: new ScalarOneEuroFilter(this.config3DXY),
+        y3d: new ScalarOneEuroFilter(this.config3DXY),
+        z3d: new ScalarOneEuroFilter(this.config3DZ)
       });
     }
     return this.channels.get(name);

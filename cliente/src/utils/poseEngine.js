@@ -3,19 +3,25 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 const WASM_CDN_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 const MODEL_LITE_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const MODEL_FULL_URL =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 
 export const PERFILES_RENDIMIENTO_IA = {
-  ligero: {
-    id: 'ligero',
-    label: 'Modo Ligero (PC modesto / Móvil — 320p · 20 FPS)',
-    maxWidth: 320,
-    targetFps: 20
-  },
   alto: {
     id: 'alto',
-    label: 'Modo Alta Fluidez (Equipo potente — 480p · 30 FPS)',
+    label: 'Modo Precisión 3D (Modelo Full · 480p · 30 FPS)',
+    modelUrl: MODEL_FULL_URL,
+    modelTier: 'Full 3D',
     maxWidth: 480,
     targetFps: 30
+  },
+  ligero: {
+    id: 'ligero',
+    label: 'Modo Ligero (Móvil / PC modesto · Lite · 320p · 20 FPS)',
+    modelUrl: MODEL_LITE_URL,
+    modelTier: 'Lite',
+    maxWidth: 320,
+    targetFps: 20
   }
 };
 
@@ -71,17 +77,21 @@ export const CONEXIONES_TORSO_EXTREMIDADES = [
 ];
 
 /**
- * Adaptador desacoplado de Visión por Computador 3D sobre WebAssembly SIMD (PoseLandmarker Lite).
+ * Adaptador desacoplado de Visión por Computador 3D sobre WebAssembly SIMD (PoseLandmarker Full / Lite).
  * - Cero dependencia de TensorFlow.js.
- * - Reescalado previo en buffer offscreen (320p o 480p) para no saturar buses GPU/CPU modestos.
- * - Limitador de tasa de inferencia (Frame Throttling) desacoplado del refresco de vídeo.
+ * - Perfil Precisión 3D (por defecto): modelo Full float16 para máxima estabilidad en giros y auto-oclusiones.
+ * - Perfil Ligero: modelo Lite float16 a 320p/20 FPS para móviles y portátiles modestos, con cambio en caliente.
  * - Coordenadas duales: píxeles 2D para renderizado AR + worldLandmarks 3D en metros (GHUM) para ángulos invariantes al giro.
  */
 export class PoseEngineAdapter {
-  constructor(perfilInicial = 'ligero') {
+  constructor(perfilInicial = 'alto') {
+    this.visionFileset = null;
     this.landmarker = null;
     this.delegateActivo = null;
-    this.perfil = PERFILES_RENDIMIENTO_IA[perfilInicial] || PERFILES_RENDIMIENTO_IA.ligero;
+    this.modeloCargadoUrl = null;
+    this.cargandoModelo = false;
+    this.disposed = false;
+    this.perfil = PERFILES_RENDIMIENTO_IA[perfilInicial] || PERFILES_RENDIMIENTO_IA.alto;
 
     this.offscreenCanvas = document.createElement('canvas');
     this.offscreenCtx = this.offscreenCanvas.getContext('2d', { willReadFrequently: false });
@@ -94,15 +104,7 @@ export class PoseEngineAdapter {
     this._frameTimestamps = [];
   }
 
-  setPerfil(nuevoPerfilId) {
-    if (PERFILES_RENDIMIENTO_IA[nuevoPerfilId]) {
-      this.perfil = PERFILES_RENDIMIENTO_IA[nuevoPerfilId];
-    }
-  }
-
-  async init() {
-    const visionFileset = await FilesetResolver.forVisionTasks(WASM_CDN_URL);
-
+  async _crearLandmarkerParaPerfil(perfilObjetivo) {
     const commonOptions = {
       runningMode: 'VIDEO',
       numPoses: 1,
@@ -112,27 +114,75 @@ export class PoseEngineAdapter {
       outputSegmentationMasks: false
     };
 
+    const tier = perfilObjetivo.modelTier || '3D';
+
     try {
-      this.landmarker = await PoseLandmarker.createFromOptions(visionFileset, {
+      const instancia = await PoseLandmarker.createFromOptions(this.visionFileset, {
         ...commonOptions,
         baseOptions: {
-          modelAssetPath: MODEL_LITE_URL,
+          modelAssetPath: perfilObjetivo.modelUrl,
           delegate: 'GPU'
         }
       });
-      this.delegateActivo = 'GPU (WebGL + WASM)';
+      return { instancia, delegateLabel: `GPU (${tier})` };
     } catch (gpuError) {
       console.warn('Delegado GPU no disponible, activando respaldo CPU WASM SIMD:', gpuError);
-      this.landmarker = await PoseLandmarker.createFromOptions(visionFileset, {
+      const instancia = await PoseLandmarker.createFromOptions(this.visionFileset, {
         ...commonOptions,
         baseOptions: {
-          modelAssetPath: MODEL_LITE_URL,
+          modelAssetPath: perfilObjetivo.modelUrl,
           delegate: 'CPU'
         }
       });
-      this.delegateActivo = 'CPU (WASM SIMD)';
+      return { instancia, delegateLabel: `CPU WASM (${tier})` };
+    }
+  }
+
+  async setPerfil(nuevoPerfilId) {
+    const nuevoPerfil = PERFILES_RENDIMIENTO_IA[nuevoPerfilId];
+    if (!nuevoPerfil) return this.delegateActivo;
+
+    this.perfil = nuevoPerfil;
+
+    if (
+      this.visionFileset &&
+      !this.disposed &&
+      nuevoPerfil.modelUrl !== this.modeloCargadoUrl &&
+      !this.cargandoModelo
+    ) {
+      this.cargandoModelo = true;
+      try {
+        const { instancia, delegateLabel } = await this._crearLandmarkerParaPerfil(nuevoPerfil);
+        if (this.disposed) {
+          instancia.close();
+          return this.delegateActivo;
+        }
+        const anterior = this.landmarker;
+        this.landmarker = instancia;
+        this.modeloCargadoUrl = nuevoPerfil.modelUrl;
+        this.delegateActivo = delegateLabel;
+        if (anterior) anterior.close();
+      } finally {
+        this.cargandoModelo = false;
+      }
     }
 
+    return this.delegateActivo;
+  }
+
+  async init() {
+    this.disposed = false;
+    this.visionFileset = await FilesetResolver.forVisionTasks(WASM_CDN_URL);
+    const { instancia, delegateLabel } = await this._crearLandmarkerParaPerfil(this.perfil);
+
+    if (this.disposed) {
+      instancia.close();
+      return delegateLabel;
+    }
+
+    this.landmarker = instancia;
+    this.modeloCargadoUrl = this.perfil.modelUrl;
+    this.delegateActivo = delegateLabel;
     return this.delegateActivo;
   }
 
@@ -141,7 +191,7 @@ export class PoseEngineAdapter {
    * Devuelve `null` si aún no toca inferir para mantener el hilo principal ligero a 60 FPS.
    */
   detectVideoFrame(videoElement, nowMs = performance.now()) {
-    if (!this.landmarker || !videoElement || videoElement.readyState < 2) {
+    if (this.cargandoModelo || !this.landmarker || !videoElement || videoElement.readyState < 2) {
       return null;
     }
 
@@ -215,6 +265,7 @@ export class PoseEngineAdapter {
   }
 
   dispose() {
+    this.disposed = true;
     if (this.landmarker) {
       this.landmarker.close();
       this.landmarker = null;

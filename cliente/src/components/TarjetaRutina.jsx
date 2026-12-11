@@ -1,85 +1,93 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import './TarjetaRutina.css';
+import { Repeat, Activity, Clock, Camera } from 'lucide-react';
+import ExerciseMedia from './ExerciseMedia';
 
 function TarjetaRutina({ rutina }) {
-
-  // Recuperamos la lista (ya sea minúscula o mayúscula)
   const listaEjercicios = rutina.ejercicios || rutina.Ejercicios || [];
 
   return (
-    <div className="tarjeta-rutina tarjeta">
-      <div className="rutina-header">
-        <h3>{rutina.nombre}</h3>
-        {/* Usamos el color de acento o principal para el badge de frecuencia */}
-        <span className="badge-frecuencia" style={{
-            background: 'var(--color-acento)', 
-            color: '#004d40', // Un verde oscuro para contraste
-            borderRadius: '4px',
-            padding: '4px 8px'
-        }}>
-            {rutina.frecuenciaSemanal || 'Rutina'}
-        </span>
-      </div>
-      
-      <p className="creador" style={{color: 'var(--color-texto)', opacity: 0.8}}>
-        <small>Asignada por: <strong>{rutina.fisioterapeutaCreador?.nombre || 'Tu Fisio'}</strong></small>
-      </p>
+    <article className="routine-sheet">
+      <header className="routine-sheet-header">
+        <div className="routine-sheet-title">
+          <h3>{rutina.nombre}</h3>
+          <span className="routine-sheet-author">
+            Pautada por{' '}
+            <strong>{rutina.fisioterapeutaCreador?.nombre || 'tu fisioterapeuta'}</strong>
+          </span>
+        </div>
 
-      <div className="lista-ejercicios-paciente">
+        <span className="mint-pill">{rutina.frecuenciaSemanal || 'Pauta activa'}</span>
+      </header>
+
+      <div className="routine-ledger-list">
         {listaEjercicios.map((ejInstancia, index) => {
-          
           const datos = {
-            idParaIA: ejInstancia.id, 
-            nombre: ejInstancia.nombreEjercicio || "Ejercicio",
+            idParaIA: ejInstancia.id,
+            nombre: ejInstancia.nombreEjercicio || 'Ejercicio',
+            descripcion: ejInstancia.descripcion || '',
             videoUrl: ejInstancia.videoUrl,
             series: ejInstancia.series,
             reps: ejInstancia.repeticiones,
-            reglas: ejInstancia.reglasPostura 
+            descanso: ejInstancia.descansoSegundos ?? 30,
+            reglas: ejInstancia.reglasPostura
           };
 
+          const tieneIA =
+            (Array.isArray(datos.reglas) && datos.reglas.length > 0) ||
+            Boolean(datos.reglas?.reglaMotora) ||
+            (Array.isArray(datos.reglas?.reglasSeguridad) &&
+              datos.reglas.reglasSeguridad.length > 0);
+
           return (
-            <div key={index} className="ejercicio-row">
-              {/* 1. IMAGEN GRANDE */}
-              <div className="ejercicio-media">
-                <img 
-                  src={datos.videoUrl} 
+            <div key={datos.idParaIA || index} className="routine-exercise-row">
+              <div className="routine-media-frame">
+                <ExerciseMedia
+                  src={datos.videoUrl}
                   alt={datos.nombre}
-                  onError={(e) => e.target.src = 'https://via.placeholder.com/150?text=Sin+Img'}
+                  variant="routine"
+                  className="routine-media-asset"
                 />
               </div>
 
-              {/* 2. INFO */}
-              <div className="ejercicio-info">
+              <div className="routine-exercise-body">
                 <h4>{datos.nombre}</h4>
-                <div className="metadata-series">
-                   <span className="pill">🔁 {datos.series} Series</span>
-                   <span className="pill">⚡ {datos.reps} Reps</span>
+                {datos.descripcion && (
+                  <p className="routine-exercise-cues">{datos.descripcion}</p>
+                )}
+                <div className="routine-dosage-pills tabular-nums">
+                  <span className="dosage-pill">
+                    <Repeat size={13} /> {datos.series} series
+                  </span>
+                  <span className="dosage-pill">
+                    <Activity size={13} /> {datos.reps} repeticiones
+                  </span>
+                  <span className="dosage-pill">
+                    <Clock size={13} /> {datos.descanso}s descanso
+                  </span>
                 </div>
               </div>
 
-              {/* 3. BOTÓN IA RECTANGULAR */}
-              <div className="ejercicio-action">
-                 {datos.reglas && datos.reglas.length > 0 && (
-                   <Link 
-                     to={`/entrenar/${datos.idParaIA}`} 
-                     className="btn-ia-action"
-                   >
-                     📷 Comprobar con IA
-                   </Link>
-                 )}
+              <div className="routine-exercise-cta">
+                {tieneIA ? (
+                  <Link to={`/entrenar/${datos.idParaIA}`} className="boton-primario">
+                    <Camera size={16} /> Entrenar IA 3D
+                  </Link>
+                ) : (
+                  <span className="teal-pill">Pauta libre</span>
+                )}
               </div>
             </div>
           );
         })}
-        
+
         {listaEjercicios.length === 0 && (
-            <div className="empty-msg">
-              No hay ejercicios asignados a esta rutina.
-            </div>
+          <div style={{ padding: '1.5rem', color: 'var(--color-texto-secundario)' }}>
+            Esta rutina aún no contiene ejercicios.
+          </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 

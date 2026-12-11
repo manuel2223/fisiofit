@@ -1,0 +1,120 @@
+:root {
+  /* ADN Cromático FisioFit 2.0 (DESIGN.md) */
+  --color-principal: #008080;
+  --color-principal-hover: #006666;
+  --color-principal-oscuro: #004D4D;
+  --color-principal-suave: #E8F4F4;
+  --color-principal-borde: #CBE2E2;
+
+  --color-acento: #88D498;
+  --color-acento-hover: #6EC280;
+  --color-acento-suave: #E6F6EA;
+  --color-acento-texto: #0B3B24;
+
+  /* Superficies Clínicas en 3 Planos */
+  --color-fondo: #F5F8F8;
+  --bg-sidebar: #EEF4F4;
+  --color-blanco: #FFFFFF;
+  --color-superficie: #FFFFFF;
+
+  /* Tintas y Bordes Pizarra Clínicos */
+  --color-texto: #122324;
+  --color-texto-secundario: #466062;
+  --color-texto-atenuado: #6F888A;
+  --color-borde: #DCE6E6;
+  --color-borde-fuerte: #C3D4D4;
+
+  /* Estados Semánticos Clínicos */
+  --color-exito: #15803D;
+  --color-exito-suave: #DCFCE7;
+  --color-aviso: #B45309;
+  --color-aviso-suave: #FEF3C7;
+  --color-peligro: #B91C1C;
+  --color-peligro-suave: #FEE2E2;
+
+  /* Tipografía */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Movimiento, Radios y Elevación */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --radio-sm: 8px;
+  --radio-base: 9px;
+  --radio-tarjeta: 14px;
+  --sombra-suave: 0 2px 6px rgba(18, 35, 36, 0.04);
+  --sombra-media: 0 12px 28px rgba(18, 35, 36, 0.09);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background-color: #D2EAEA;
+  color: var(--color-principal-oscuro);
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-fondo);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-borde-fuerte);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-texto-atenuado);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  accent-color: var(--color-principal);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--color-texto);
+  line-height: 1.22;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-principal);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

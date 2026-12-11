@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { BookOpen, CalendarClock, UserPlus, FileText, ExternalLink } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarClock,
+  UserPlus,
+  ExternalLink,
+  AlertTriangle,
+  CheckCircle2
+} from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './FisioDashboardPage.css';
 
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
@@ -27,6 +33,7 @@ function FisioDashboardPage() {
   const [pacientes, setPacientes] = useState([]);
   const [citas, setCitas] = useState([]);
   const [stats, setStats] = useState(null);
+  const [alertas, setAlertas] = useState([]);
   const [cargando, setCargando] = useState(true);
 
   const [emailVincular, setEmailVincular] = useState('');
@@ -48,14 +55,16 @@ function FisioDashboardPage() {
 
   const cargarDatos = useCallback(async () => {
     try {
-      const [resPacientes, resCitas, resStats] = await Promise.all([
+      const [resPacientes, resCitas, resStats, resAlertas] = await Promise.all([
         api.get('/fisio/pacientes'),
         api.get('/fisio/citas'),
-        api.get('/fisio/stats')
+        api.get('/fisio/stats'),
+        api.get('/fisio/alertas')
       ]);
 
       setPacientes(resPacientes.data);
       setStats(resStats.data);
+      setAlertas(resAlertas.data || []);
 
       const eventos = resCitas.data
         .filter((c) => c.estado !== 'cancelada')
@@ -88,6 +97,25 @@ function FisioDashboardPage() {
       await cargarDatos();
     } catch (error) {
       toast.error(error.response?.data?.msg || 'No se encontró ese paciente.', { id: toastId });
+    }
+  };
+
+  const handleRevisarAlerta = async (resultadoId) => {
+    const toastId = toast.loading('Registrando revisión clínica...');
+    try {
+      await api.patch(`/fisio/alertas/${resultadoId}/revisar`);
+      setAlertas((prev) => prev.filter((a) => a.id !== resultadoId));
+      setStats((prev) =>
+        prev
+          ? {
+              ...prev,
+              alertasPendientes: Math.max(0, (prev.alertasPendientes ?? 1) - 1)
+            }
+          : prev
+      );
+      toast.success('Alerta marcada como revisada.', { id: toastId });
+    } catch (error) {
+      toast.error(error.response?.data?.msg || 'No se pudo revisar la alerta.', { id: toastId });
     }
   };
 
@@ -174,19 +202,110 @@ function FisioDashboardPage() {
   };
 
   return (
-    <div className="dashboard-container">
-      <h2>Panel Clínico del Fisioterapeuta</h2>
+    <div className="page-shell-wide">
+      <header className="page-header">
+        <div>
+          <h1>Panel Clínico</h1>
+          <p className="page-subtitle">
+            Agenda asistencial, alertas prioritarias de dolor en casa y gestión de tu cartera de pacientes.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <Link to="/fisio/horario" className="boton-secundario">
+            <CalendarClock size={17} /> Configurar Horario
+          </Link>
+          <Link to="/fisio/biblioteca" className="boton-primario">
+            <BookOpen size={17} /> Biblioteca 3D
+          </Link>
+        </div>
+      </header>
 
       <DashboardStats stats={stats} cargando={cargando} />
 
-      <div className="dashboard-actions tarjeta">
-        <Link to="/fisio/biblioteca" className="boton-primario">
-          <BookOpen size={18} /> Biblioteca de Ejercicios
-        </Link>
-        <Link to="/fisio/horario" className="boton-secundario">
-          <CalendarClock size={18} /> Configurar Agenda y Ausencias
-        </Link>
-      </div>
+      {/* BANDEJA PRIORITARIA DE ALERTAS CLÍNICAS (EVA >= 7) */}
+      {alertas.length > 0 && (
+        <section className="alertas-clinicas-inbox tarjeta" aria-label="Alertas clínicas de dolor intenso">
+          <div className="alertas-inbox-header">
+            <div className="alertas-inbox-titulo">
+              <AlertTriangle size={20} />
+              <h3>
+                Alertas Clínicas Prioritarias — Dolor Intenso (EVA &ge; 7)
+                <span className="alertas-contador tabular-nums">{alertas.length}</span>
+              </h3>
+            </div>
+            <span className="alertas-subtitulo">
+              Sesiones domiciliarias recientes de tu cartera que requieren valoración o ajuste de pauta.
+            </span>
+          </div>
+
+          <ul className="alertas-lista">
+            {alertas.map((alerta) => (
+              <li key={alerta.id} className="alerta-item">
+                <div className="alerta-info-principal">
+                  <span className="alerta-eva-pill tabular-nums">EVA {alerta.dolorEva}/10</span>
+                  <div>
+                    <div className="alerta-linea-superior">
+                      <Link
+                        to={`/fisio/paciente/${alerta.paciente?.id}`}
+                        className="alerta-paciente-link"
+                      >
+                        {alerta.paciente?.nombre || 'Paciente'}
+                      </Link>
+                      <span className="alerta-separador">&middot;</span>
+                      <span className="alerta-ejercicio">
+                        {alerta.Ejercicio?.nombreEjercicio || 'Ejercicio de rutina'}
+                      </span>
+                      <span className="alerta-fecha tabular-nums">
+                        {new Date(alerta.fecha).toLocaleDateString('es-ES')}{' '}
+                        {new Date(alerta.fecha).toLocaleTimeString('es-ES', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="alerta-telemetria tabular-nums">
+                      <span>Esfuerzo: {alerta.dificultad}</span>
+                      <span>
+                        &middot; {alerta.repeticionesValidas ?? 0} reps ok /{' '}
+                        {alerta.repeticionesIncorrectas ?? 0} comp.
+                      </span>
+                      {alerta.anguloMinAlcanzado !== null && alerta.anguloMaxAlcanzado !== null && (
+                        <span>
+                          &middot; ROM 3D: {Math.round(alerta.anguloMinAlcanzado)}°–
+                          {Math.round(alerta.anguloMaxAlcanzado)}°
+                        </span>
+                      )}
+                    </div>
+
+                    {alerta.comentarios && (
+                      <p className="alerta-comentario">&ldquo;{alerta.comentarios}&rdquo;</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="alerta-acciones">
+                  {alerta.paciente?.id && (
+                    <Link
+                      to={`/fisio/paciente/${alerta.paciente.id}`}
+                      className="btn-alerta-ficha"
+                    >
+                      Abrir Ficha <ExternalLink size={14} />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-alerta-revisar"
+                    onClick={() => handleRevisarAlerta(alerta.id)}
+                  >
+                    <CheckCircle2 size={15} /> Marcar revisada
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="dashboard-layout">
         {/* Columna 1: Calendario */}

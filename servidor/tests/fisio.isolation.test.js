@@ -248,4 +248,47 @@ describe('Aislamiento Multi-Fisio, Biblioteca 2 Niveles y Cierre IDOR V-02 / V-0
     expect(statsA.body.alertasPendientes).toBe(1);
     expect(statsB.body.alertasPendientes).toBe(0);
   });
+
+  it('bandeja de alertas clínicas EVA >= 7 aísla por cartera y registra acuse de recibo RGPD al revisarla (Micro-paso 5A)', async () => {
+    const alertasA = await request(app)
+      .get('/api/fisio/alertas')
+      .set('Authorization', `Bearer ${tokenFisioA}`);
+    const alertasB = await request(app)
+      .get('/api/fisio/alertas')
+      .set('Authorization', `Bearer ${tokenFisioB}`);
+
+    expect(alertasA.status).toBe(200);
+    expect(alertasA.body).toHaveLength(1);
+    expect(alertasA.body[0].dolorEva).toBe(8);
+    expect(alertasA.body[0].paciente.id).toBe(pac1.id);
+
+    expect(alertasB.status).toBe(200);
+    expect(alertasB.body).toHaveLength(0);
+
+    const alertaId = alertasA.body[0].id;
+
+    // Fisio B intenta marcar como revisada la alerta de un paciente ajeno -> 403
+    const idorRevisar = await request(app)
+      .patch(`/api/fisio/alertas/${alertaId}/revisar`)
+      .set('Authorization', `Bearer ${tokenFisioB}`);
+    expect(idorRevisar.status).toBe(403);
+
+    // Fisio A revisa la alerta legítimamente -> 200, desaparece de pendientes y deja traza AuditLog
+    const okRevisar = await request(app)
+      .patch(`/api/fisio/alertas/${alertaId}/revisar`)
+      .set('Authorization', `Bearer ${tokenFisioA}`);
+    expect(okRevisar.status).toBe(200);
+    expect(okRevisar.body.alerta.alertaRevisada).toBe(true);
+
+    const alertasDespues = await request(app)
+      .get('/api/fisio/alertas')
+      .set('Authorization', `Bearer ${tokenFisioA}`);
+    expect(alertasDespues.body).toHaveLength(0);
+
+    const logRevision = await AuditLog.findOne({
+      where: { accion: 'FISIO_REVIEW_PAIN_ALERT', entidadId: alertaId }
+    });
+    expect(logRevision).not.toBeNull();
+    expect(logRevision.actorId).toBe(fisioA.id);
+  });
 });

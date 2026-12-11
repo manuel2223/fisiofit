@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Search, ArrowLeft } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './AsignarRutinaPage.css';
+import ExerciseMedia from '../components/ExerciseMedia';
 
 function AsignarRutinaPage() {
   const { pacienteId } = useParams();
@@ -73,7 +74,8 @@ function AsignarRutinaPage() {
         videoUrl: ejercicioDeBiblioteca.videoUrl || '',
         reglasPostura: ejercicioDeBiblioteca.reglasPostura || null,
         series: 3, 
-        repeticiones: 10
+        repeticiones: 10,
+        descansoSegundos: 30
       }
     ]);
     toast.success('Ejercicio añadido', { duration: 1000 });
@@ -137,16 +139,45 @@ function AsignarRutinaPage() {
     }
   };
 
-  if (cargando) return <div className="zona-carga"><h3>Cargando...</h3></div>;
-  if (!paciente) return <div className="zona-carga"><h3>No se encontró al paciente.</h3></div>;
+  if (cargando) {
+    return (
+      <div className="page-shell" aria-busy="true">
+        <div className="skeleton-block" style={{ height: '420px' }} />
+      </div>
+    );
+  }
+  if (!paciente) {
+    return (
+      <div className="page-shell">
+        <div className="empty-state-box">
+          <h3>No se encontró al paciente</h3>
+          <Link to="/fisio/dashboard" className="boton-primario">
+            Volver al Panel Clínico
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="constructor-container">
+    <div className="page-shell">
+      <Link to={`/fisio/paciente/${paciente.id}`} className="clinical-breadcrumb">
+        <ArrowLeft size={15} /> Volver a la ficha de {paciente.nombre}
+      </Link>
+
+      <header className="page-header">
+        <div>
+          <h1>Prescribir rutina a {paciente?.nombre}</h1>
+          <p className="page-subtitle">
+            Selecciona ejercicios del catálogo oficial o de tu biblioteca personal y define series,
+            repeticiones y descansos.
+          </p>
+        </div>
+      </header>
+
       <form onSubmit={handleSubmit} className="tarjeta">
-        <h2>Asignar Rutina a: {paciente?.nombre}</h2>
-        
         <div className="form-grupo">
-          <label htmlFor="nombreRutina">Nombre de la Rutina</label>
+          <label htmlFor="nombreRutina">Nombre de la pauta terapéutica</label>
           <input
             type="text"
             id="nombreRutina"
@@ -208,17 +239,36 @@ function AsignarRutinaPage() {
               {bibliotecaFiltrada.map(ej => (
                 <li key={ej.id}>
                   
-                  {/* 1. IMAGEN MINIATURA (NUEVO) */}
-                  <img 
-                    src={ej.videoUrl} 
-                    alt="ejercicio" 
+                  {/* 1. MINIATURA VÍDEO / IMAGEN */}
+                  <ExerciseMedia
+                    src={ej.videoUrl}
+                    alt={ej.nombre}
+                    variant="thumb"
                     className="picker-img"
-                    loading="lazy"
-                    onError={(e) => e.target.src = 'https://via.placeholder.com/40'}
                   />
 
-                  {/* 2. NOMBRE */}
-                  <span className="picker-info">{ej.nombre}</span>
+                  {/* 2. NOMBRE + BADGE IA */}
+                  <span className="picker-info">
+                    {ej.nombre}
+                    {((Array.isArray(ej.reglasPostura) && ej.reglasPostura.length > 0) ||
+                      Boolean(ej.reglasPostura?.reglaMotora) ||
+                      (Array.isArray(ej.reglasPostura?.reglasSeguridad) &&
+                        ej.reglasPostura.reglasSeguridad.length > 0)) && (
+                      <small
+                        style={{
+                          marginLeft: '6px',
+                          background: '#0B3B24',
+                          color: '#88D498',
+                          padding: '1px 6px',
+                          borderRadius: '4px',
+                          fontSize: '0.68rem',
+                          fontWeight: 700
+                        }}
+                      >
+                        IA 3D
+                      </small>
+                    )}
+                  </span>
                   
                   {/* 3. BOTÓN MÁS CHULO */}
                   <button 
@@ -234,8 +284,8 @@ function AsignarRutinaPage() {
               ))}
               
               {bibliotecaFiltrada.length === 0 && (
-                <li style={{textAlign: 'center', padding: '20px', color: '#888', display:'block', border:'none', background:'transparent'}}>
-                   🔍 No se encontraron ejercicios.
+                <li style={{textAlign: 'center', padding: '20px', color: 'var(--color-texto-secundario)', display:'flex', alignItems:'center', justifyContent:'center', gap:'6px', border:'none', background:'transparent'}}>
+                   <Search size={16} /> No se encontraron ejercicios.
                 </li>
               )}
             </ul>
@@ -264,7 +314,19 @@ function AsignarRutinaPage() {
                       <input 
                         type="number" 
                         name="repeticiones" 
+                        min="1"
                         value={ej.repeticiones} 
+                        onChange={e => handleRutinaEjercicioChange(index, e)} 
+                      />
+                    </div>
+                    <div className="form-grupo">
+                      <label>Descanso (s)</label>
+                      <input 
+                        type="number" 
+                        name="descansoSegundos" 
+                        min="0"
+                        step="5"
+                        value={ej.descansoSegundos ?? 30} 
                         onChange={e => handleRutinaEjercicioChange(index, e)} 
                       />
                     </div>

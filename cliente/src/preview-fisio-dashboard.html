@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FisioFit — Preview Nuevo Panel Clínico del Fisioterapeuta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* ADN Cromático FisioFit */
+        --teal-500: #009696;
+        --teal-600: #008080;
+        --teal-700: #006666;
+        --teal-800: #004749;
+        --teal-900: #092c2e;
+        --teal-50: #ebf5f5;
+        --teal-100: #d3eaea;
+
+        --mint-400: #88d498;
+        --mint-500: #6ac17d;
+        --mint-100: #e5f6e9;
+        --mint-900: #0b3b24;
+
+        /* Lienzos y Tintas */
+        --bg-canvas: #f4f7f7;
+        --bg-sidebar: #ecf2f2;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f9fbfb;
+
+        --border-subtle: #dbe5e5;
+        --border-strong: #c2d3d3;
+
+        --ink-900: #102122;
+        --ink-700: #2b4244;
+        --ink-500: #526c6e;
+        --ink-400: #769092;
+
+        --danger-700: #b91c1c;
+        --danger-50: #fef2f2;
+        --danger-200: #fecaca;
+        --success-700: #15803d;
+        --success-50: #dcfce7;
+        --warn-700: #b45309;
+        --warn-50: #fef3c7;
+
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+        --radius-sm: 8px;
+        --radius-md: 11px;
+        --radius-lg: 15px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      ::selection {
+        background: var(--teal-100);
+        color: var(--teal-800);
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 999px;
+      }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--bg-canvas);
+        color: var(--ink-900);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      h1, h2, h3, h4 {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        letter-spacing: -0.022em;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* === SHELL LATERAL (IGUAL AL QUE YA TIENES) === */
+      .clinical-shell {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        background: var(--bg-sidebar);
+        border-right: 1px solid var(--border-subtle);
+        padding: 1.2rem 0.9rem;
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.2rem 0.5rem 1.15rem;
+        border-bottom: 1px solid var(--border-subtle);
+        margin-bottom: 1rem;
+      }
+
+      .brand-row img {
+        height: 34px;
+        width: auto;
+      }
+
+      .brand-badge {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--mint-400);
+        color: var(--mint-900);
+      }
+
+      .nav-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.58rem 0.75rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.87rem;
+        font-weight: 500;
+        color: var(--ink-500);
+        text-decoration: none;
+        border: 1px solid transparent;
+      }
+
+      .nav-link-left {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .nav-link.active {
+        background: var(--bg-surface);
+        border-color: var(--border-subtle);
+        color: var(--teal-700);
+        font-weight: 600;
+        box-shadow: 0 2px 5px rgba(16, 33, 34, 0.04);
+      }
+
+      .nav-alert-count {
+        background: var(--danger-700);
+        color: #fff;
+        font-size: 0.69rem;
+        font-weight: 700;
+        padding: 1px 7px;
+        border-radius: 999px;
+      }
+
+      .sidebar-user {
+        margin-top: auto;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background: var(--teal-600);
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .avatar.soft {
+        background: var(--teal-50);
+        color: var(--teal-700);
+        border: 1px solid var(--teal-100);
+      }
+
+      /* === CABINA CLÍNICA PRINCIPAL === */
+      .cockpit {
+        max-width: 1340px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 1.85rem 2.25rem 3.5rem;
+      }
+
+      /* Cabecera Contextual con Conmutador de Modo de Trabajo */
+      .cockpit-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.35rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .cockpit-topbar h1 {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: var(--ink-900);
+        margin-bottom: 0.2rem;
+      }
+
+      .cockpit-meta-line {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        font-size: 0.87rem;
+        color: var(--ink-500);
+      }
+
+      .live-clinic-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: var(--mint-100);
+        color: var(--mint-900);
+        border: 1px solid #bfe6c8;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .pulse-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #16a34a;
+      }
+
+      .cockpit-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      /* Segmented Control (estilo Linear / Apple) */
+      .segmented-views {
+        display: inline-flex;
+        background: var(--bg-sidebar);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+
+      .seg-btn {
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink-500);
+        padding: 0.44rem 0.85rem;
+        border-radius: 7px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition:
+          background-color 150ms var(--ease-out),
+          color 150ms var(--ease-out),
+          box-shadow 150ms var(--ease-out);
+      }
+
+      .seg-btn:hover {
+        color: var(--ink-900);
+      }
+
+      .seg-btn.active {
+        background: var(--bg-surface);
+        color: var(--ink-900);
+        box-shadow: 0 1px 3px rgba(16, 33, 34, 0.08);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 0.54rem 1rem;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background-color 150ms var(--ease-out),
+          border-color 150ms var(--ease-out),
+          transform 130ms var(--ease-out);
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn-teal {
+        background: var(--teal-600);
+        color: #ffffff;
+        border: 1px solid var(--teal-600);
+      }
+      .btn-teal:hover {
+        background: var(--teal-700);
+      }
+
+      .btn-mint {
+        background: var(--mint-400);
+        color: var(--mint-900);
+        border: 1px solid transparent;
+        font-weight: 700;
+      }
+      .btn-mint:hover {
+        background: var(--mint-500);
+      }
+
+      .btn-ghost-light {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+      .btn-ghost-light:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .btn-outline {
+        background: var(--bg-surface);
+        color: var(--ink-900);
+        border: 1px solid var(--border-strong);
+      }
+      .btn-outline:hover {
+        background: var(--teal-50);
+        border-color: var(--teal-600);
+        color: var(--teal-700);
+      }
+
+      /* === LAYOUT ASIMÉTRICO DE LA CABINA DE HOY (SIN DONUTS GIGANTES ARRIBA) === */
+      .cockpit-grid {
+        display: grid;
+        grid-template-columns: 1.42fr 1fr;
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      /* 1. PIEZA PROTAGONISTA: PACIENTE ACTUAL / PRÓXIMO EN CAMILLA */
+      .spotlight-session {
+        background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-800) 100%);
+        border: 1px solid #164e51;
+        border-radius: var(--radius-lg);
+        padding: 1.45rem 1.6rem;
+        color: #ffffff;
+        margin-bottom: 1.35rem;
+        box-shadow: 0 12px 26px rgba(9, 44, 46, 0.14);
+      }
+
+      .spotlight-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.95rem;
+      }
+
+      .spotlight-slot {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--mint-400);
+      }
+
+      .spotlight-type {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.11);
+        color: #d7ecec;
+      }
+
+      .spotlight-main {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+      }
+
+      .spotlight-patient h2 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 0.25rem;
+      }
+
+      .spotlight-reason {
+        font-size: 0.88rem;
+        color: #b9d7d8;
+        max-width: 52ch;
+      }
+
+      .spotlight-telemetry-strip {
+        margin-top: 1.15rem;
+        padding-top: 0.95rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+      }
+
+      .spot-stat span {
+        display: block;
+        font-size: 0.7rem;
+        color: #8eb5b7;
+        margin-bottom: 0.12rem;
+      }
+
+      .spot-stat strong {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .spot-stat strong.alert {
+        color: #fca5a5;
+      }
+
+      /* 2. RAÍL CRONOLÓGICO DE CONSULTAS DE HOY */
+      .surface-box {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(16, 33, 34, 0.03);
+      }
+
+      .surface-head {
+        padding: 1rem 1.35rem;
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+
+      .surface-head h3 {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--ink-900);
+      }
+
+      .progress-bar-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ink-500);
+      }
+
+      .mini-track {
+        width: 72px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--bg-sidebar);
+        overflow: hidden;
+      }
+
+      .mini-fill {
+        height: 100%;
+        width: 40%;
+        background: var(--teal-600);
+        border-radius: 999px;
+      }
+
+      .timeline-list {
+        list-style: none;
+      }
+
+      .timeline-row {
+        display: grid;
+        grid-template-columns: 74px 18px minmax(0, 1fr) auto;
+        gap: 0.85rem;
+        align-items: center;
+        padding: 0.95rem 1.35rem;
+        border-bottom: 1px solid var(--border-subtle);
+        cursor: pointer;
+        transition: background-color 140ms var(--ease-out);
+      }
+
+      .timeline-row:last-child {
+        border-bottom: none;
+      }
+
+      .timeline-row:hover {
+        background: var(--bg-subtle);
+      }
+
+      .timeline-row.current {
+        background: #f3fafa;
+      }
+
+      .time-col {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .time-start {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--ink-900);
+      }
+
+      .time-dur {
+        font-size: 0.73rem;
+        color: var(--ink-400);
+      }
+
+      .rail-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+      }
+
+      .rail-node {
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        border: 2px solid var(--teal-600);
+        background: var(--bg-surface);
+      }
+
+      .rail-node.done {
+        background: var(--success-700);
+        border-color: var(--success-700);
+      }
+
+      .rail-node.now {
+        background: var(--mint-400);
+        border-color: var(--teal-700);
+        box-shadow: 0 0 0 4px var(--teal-50);
+      }
+
+      .visit-info strong {
+        display: block;
+        font-size: 0.92rem;
+        color: var(--ink-900);
+      }
+
+      .visit-info span {
+        font-size: 0.8rem;
+        color: var(--ink-500);
+      }
+
+      .visit-tags {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .soap-chip {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        color: var(--ink-500);
+      }
+
+      .soap-chip.ready {
+        background: var(--success-50);
+        border-color: #bbf7d0;
+        color: var(--success-700);
+      }
+
+      .status-pill {
+        font-size: 0.73rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+      }
+      .status-pill.done { background: var(--success-50); color: var(--success-700); }
+      .status-pill.ok { background: var(--teal-50); color: var(--teal-700); }
+      .status-pill.wait { background: var(--warn-50); color: var(--warn-700); }
+
+      /* === COLUMNA DERECHA: TRIAJE EVA + CARTERA BUSCABLE === */
+      .right-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+      }
+
+      .triage-card {
+        background: #fff9f9;
+        border: 1px solid var(--danger-200);
+        border-radius: var(--radius-lg);
+        padding: 1.15rem 1.25rem;
+        transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+      }
+
+      .triage-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.7rem;
+      }
+
+      .triage-title {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #7f1d1d;
+      }
+
+      .eva-pill {
+        background: var(--danger-700);
+        color: #ffffff;
+        font-size: 0.73rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+
+      .triage-body {
+        background: var(--bg-surface);
+        border: 1px solid var(--danger-200);
+        border-radius: var(--radius-md);
+        padding: 0.85rem 0.95rem;
+      }
+
+      .triage-patient-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.3rem;
+      }
+
+      .triage-patient-row strong {
+        font-size: 0.91rem;
+      }
+
+      .triage-patient-row small {
+        font-size: 0.75rem;
+        color: var(--ink-400);
+      }
+
+      .triage-ex {
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: var(--teal-700);
+        margin-bottom: 0.4rem;
+      }
+
+      .triage-quote {
+        font-size: 0.81rem;
+        font-style: italic;
+        color: #7f1d1d;
+        background: var(--danger-50);
+        padding: 0.45rem 0.65rem;
+        border-radius: 6px;
+        margin-bottom: 0.75rem;
+      }
+
+      .triage-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+
+      /* Cartera Clínica Inteligente */
+      .portfolio-search-bar {
+        padding: 0.85rem 1.2rem;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-subtle);
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .search-input-wrap {
+        position: relative;
+        flex: 1;
+      }
+
+      .search-input-wrap svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-400);
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 0.5rem 0.75rem 0.5rem 2rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-family: inherit;
+        font-size: 0.84rem;
+        background: var(--bg-surface);
+      }
+
+      .search-input:focus {
+        outline: none;
+        border-color: var(--teal-600);
+      }
+
+      .portfolio-list {
+        list-style: none;
+      }
+
+      .portfolio-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.82rem 1.2rem;
+        border-bottom: 1px solid var(--border-subtle);
+        transition: background-color 140ms var(--ease-out);
+      }
+
+      .portfolio-item:last-child {
+        border-bottom: none;
+      }
+
+      .portfolio-item:hover {
+        background: var(--bg-subtle);
+      }
+
+      .portfolio-person {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        min-width: 0;
+      }
+
+      .portfolio-meta {
+        min-width: 0;
+      }
+
+      .portfolio-meta strong {
+        display: block;
+        font-size: 0.88rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .portfolio-meta span {
+        font-size: 0.77rem;
+        color: var(--ink-500);
+      }
+
+      .portfolio-mini-actions {
+        display: flex;
+        gap: 0.35rem;
+        flex-shrink: 0;
+      }
+
+      .mini-btn {
+        font-family: inherit;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--ink-700);
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      .mini-btn:hover {
+        border-color: var(--teal-600);
+        color: var(--teal-700);
+        background: var(--teal-50);
+      }
+
+      /* === VISTA SECUNDARIA: PULSO Y ANALÍTICA (SOLO CUANDO EL FISIO LA PIDE) === */
+      .hidden-view {
+        display: none;
+      }
+
+      .ledger-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        margin-bottom: 1.35rem;
+      }
+
+      .ledger-cell {
+        padding: 1.2rem 1.4rem;
+        border-right: 1px solid var(--border-subtle);
+      }
+      .ledger-cell:last-child { border-right: none; }
+      .ledger-cell span { font-size: 0.76rem; font-weight: 600; color: var(--ink-500); }
+      .ledger-cell strong { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.8rem; margin: 0.25rem 0 0.1rem; }
+      .ledger-cell small { font-size: 0.77rem; color: var(--ink-400); }
+
+      /* === PANEL DESLIZANTE LATERAL SOAP (SLIDE-OVER DRAWER — NO MODAL ANTIGUO) === */
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(16, 33, 34, 0.35);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 240ms var(--ease-out);
+        z-index: 80;
+      }
+
+      .drawer-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .soap-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 520px;
+        background: var(--bg-surface);
+        border-left: 1px solid var(--border-subtle);
+        box-shadow: -12px 0 36px rgba(16, 33, 34, 0.12);
+        transform: translateX(100%);
+        transition: transform 300ms var(--ease-drawer);
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .soap-drawer.open {
+        transform: translateX(0);
+      }
+
+      .drawer-head {
+        padding: 1.2rem 1.45rem;
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .drawer-body {
+        padding: 1.35rem 1.45rem;
+        overflow-y: auto;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .drawer-field label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--ink-700);
+        margin-bottom: 0.3rem;
+      }
+
+      .drawer-field textarea,
+      .drawer-field select {
+        width: 100%;
+        padding: 0.62rem 0.75rem;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-family: inherit;
+        font-size: 0.87rem;
+      }
+
+      .drawer-foot {
+        padding: 1rem 1.45rem;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--bg-subtle);
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.6rem;
+      }
+
+      /* Aviso informativo del preview */
+      .preview-hint {
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        background: var(--ink-900);
+        color: #ffffff;
+        padding: 0.6rem 1rem;
+        border-radius: 999px;
+        font-size: 0.79rem;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+        z-index: 60;
+      }
+
+      .preview-hint strong {
+        color: var(--mint-400);
+      }
+
+      @media (max-width: 1020px) {
+        .clinical-shell { grid-template-columns: 1fr; }
+        .sidebar { display: none; }
+        .cockpit-grid { grid-template-columns: 1fr; }
+        .ledger-4 { grid-template-columns: 1fr 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="clinical-shell">
+      <!-- SIDEBAR LATERAL -->
+      <aside class="sidebar">
+        <div class="brand-row">
+          <img src="./assets/logofisiofit.png" alt="FisioFit" />
+          <span class="brand-badge">Clínica</span>
+        </div>
+
+        <ul class="nav-list">
+          <li>
+            <a href="#" class="nav-link active">
+              <span class="nav-link-left">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                <span>Cabina Asistencial</span>
+              </span>
+              <span class="nav-alert-count tabular" id="sidebar-badge">1</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-link">
+              <span class="nav-link-left">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>Biblioteca y Reglas 3D</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-link">
+              <span class="nav-link-left">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Horario y Ausencias</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="sidebar-user">
+          <div class="avatar">MS</div>
+          <div>
+            <div style="font-size: 0.83rem; font-weight: 600">Dr. Manuel Saucedo</div>
+            <div style="font-size: 0.72rem; color: var(--ink-500)">Col. CA-2910 · Fisio</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CABINA ASISTENCIAL -->
+      <main class="cockpit">
+        <header class="cockpit-topbar">
+          <div>
+            <h1>Hola, Manuel</h1>
+            <div class="cockpit-meta-line tabular">
+              <span>Viernes, 11 de diciembre</span>
+              <span>&middot;</span>
+              <span class="live-clinic-pill">
+                <span class="pulse-dot"></span> Consulta abierta (5 citas hoy)
+              </span>
+            </div>
+          </div>
+
+          <div class="cockpit-controls">
+            <!-- Conmutador limpio que evita amontonar gráficas, calendario mensual y lista en un solo scroll -->
+            <div class="segmented-views" role="tablist">
+              <button class="seg-btn active" onclick="switchView('hoy', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Jornada de Hoy
+              </button>
+              <button class="seg-btn" onclick="switchView('calendario', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Calendario Mensual
+              </button>
+              <button class="seg-btn" onclick="switchView('pulso', this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Métricas
+              </button>
+            </div>
+
+            <button class="btn btn-teal" onclick="document.getElementById('search-patient').focus()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              Vincular Paciente
+            </button>
+          </div>
+        </header>
+
+        <!-- ===============================================================
+             VISTA 1 (POR DEFECTO): CABINA DE JORNADA ASISTENCIAL
+             =============================================================== -->
+        <div id="view-hoy" class="cockpit-grid">
+          <!-- COLUMNA IZQUIERDA: PACIENTE EN CAMILLA + CRONOGRAMA DE HOY -->
+          <div>
+            <!-- Pieza protagonista: Próxima consulta con telemetría previa IA 3D -->
+            <section class="spotlight-session tabular">
+              <div class="spotlight-top">
+                <span class="spotlight-slot">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  PRÓXIMA EN CONSULTA &middot; 11:00 – 11:45
+                </span>
+                <span class="spotlight-type">Rehabilitación</span>
+              </div>
+
+              <div class="spotlight-main">
+                <div class="spotlight-patient">
+                  <h2>Adrián Gómez</h2>
+                  <p class="spotlight-reason">
+                    Tendinopatía rotuliana derecha &middot; Revisión de carga tras semana 2 de pauta domiciliaria.
+                  </p>
+                </div>
+
+                <div style="display: flex; gap: 0.55rem; flex-wrap: wrap">
+                  <button class="btn btn-ghost-light" onclick="alert('Iría a /fisio/paciente/2')">
+                    Historia 3D
+                  </button>
+                  <button class="btn btn-mint" onclick="openSoap('Adrián Gómez', '11:00 – 11:45 · Rehabilitación')">
+                    Abrir Nota SOAP
+                  </button>
+                </div>
+              </div>
+
+              <div class="spotlight-telemetry-strip">
+                <div class="spot-stat">
+                  <span>Último entreno IA 3D (hace 35m)</span>
+                  <strong>Sentadilla en pared fitball</strong>
+                </div>
+                <div class="spot-stat">
+                  <span>Rango Articular / Calidad</span>
+                  <strong>84°–171° &middot; 89% precisión</strong>
+                </div>
+                <div class="spot-stat">
+                  <span>Dolor reportado en casa</span>
+                  <strong class="alert">EVA 8 / 10 (Alerta activa)</strong>
+                </div>
+              </div>
+            </section>
+
+            <!-- Cronograma interactivo del día (clic abre el cajón lateral SOAP) -->
+            <section class="surface-box">
+              <div class="surface-head tabular">
+                <h3>Agenda del Día</h3>
+                <div class="progress-bar-wrap">
+                  <span>2 de 5 atendidas</span>
+                  <div class="mini-track"><div class="mini-fill"></div></div>
+                </div>
+              </div>
+
+              <ul class="timeline-list tabular">
+                <li class="timeline-row" onclick="openSoap('Laura Sánchez', '09:30 – 10:15 · Valoración Inicial')">
+                  <div class="time-col">
+                    <span class="time-start">09:30</span>
+                    <span class="time-dur">45 min</span>
+                  </div>
+                  <div class="rail-col"><span class="rail-node done"></span></div>
+                  <div class="visit-info">
+                    <strong>Laura Sánchez</strong>
+                    <span>Post-operatorio LCA &middot; Evolución favorable</span>
+                  </div>
+                  <div class="visit-tags">
+                    <span class="soap-chip ready">SOAP firmado</span>
+                    <span class="status-pill done">Completada</span>
+                  </div>
+                </li>
+
+                <li class="timeline-row" onclick="openSoap('Miguel Ángel Torres', '10:15 – 11:00 · Punción Seca')">
+                  <div class="time-col">
+                    <span class="time-start">10:15</span>
+                    <span class="time-dur">45 min</span>
+                  </div>
+                  <div class="rail-col"><span class="rail-node done"></span></div>
+                  <div class="visit-info">
+                    <strong>Miguel Ángel Torres</strong>
+                    <span>Sobrecarga trapecio superior</span>
+                  </div>
+                  <div class="visit-tags">
+                    <span class="soap-chip ready">SOAP firmado</span>
+                    <span class="status-pill done">Completada</span>
+                  </div>
+                </li>
+
+                <li class="timeline-row current" onclick="openSoap('Adrián Gómez', '11:00 – 11:45 · Rehabilitación')">
+                  <div class="time-col">
+                    <span class="time-start">11:00</span>
+                    <span class="time-dur">45 min</span>
+                  </div>
+                  <div class="rail-col"><span class="rail-node now"></span></div>
+                  <div class="visit-info">
+                    <strong>Adrián Gómez</strong>
+                    <span>Tendinopatía rotuliana &middot; Revisar alerta EVA 8</span>
+                  </div>
+                  <div class="visit-tags">
+                    <span class="soap-chip">Redactar SOAP</span>
+                    <span class="status-pill ok">Confirmada</span>
+                  </div>
+                </li>
+
+                <li class="timeline-row" onclick="openSoap('Carlos Ruiz', '12:30 – 13:15 · Masaje Deportivo')">
+                  <div class="time-col">
+                    <span class="time-start">12:30</span>
+                    <span class="time-dur">45 min</span>
+                  </div>
+                  <div class="rail-col"><span class="rail-node"></span></div>
+                  <div class="visit-info">
+                    <strong>Carlos Ruiz</strong>
+                    <span>Descarga isquiosurales pre-competición</span>
+                  </div>
+                  <div class="visit-tags">
+                    <span class="soap-chip">Sin nota</span>
+                    <span class="status-pill ok">Confirmada</span>
+                  </div>
+                </li>
+
+                <li class="timeline-row" onclick="openSoap('Elena Morales', '17:00 – 17:45 · Rehabilitación')">
+                  <div class="time-col">
+                    <span class="time-start">17:00</span>
+                    <span class="time-dur">45 min</span>
+                  </div>
+                  <div class="rail-col"><span class="rail-node"></span></div>
+                  <div class="visit-info">
+                    <strong>Elena Morales</strong>
+                    <span>Control de movilidad escapular</span>
+                  </div>
+                  <div class="visit-tags">
+                    <span class="soap-chip">Sin nota</span>
+                    <span class="status-pill wait">Pendiente</span>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+
+          <!-- COLUMNA DERECHA: TRIAJE DOMICILIARIO + CARTERA BUSCABLE -->
+          <div class="right-stack">
+            <!-- Triaje de Dolor Agudo EVA >= 7 -->
+            <section class="triage-card tabular" id="triage-box">
+              <div class="triage-top">
+                <span class="triage-title">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Triaje Domiciliario Prioritario
+                </span>
+                <span class="eva-pill">EVA 8 / 10</span>
+              </div>
+
+              <div class="triage-body">
+                <div class="triage-patient-row">
+                  <strong>Adrián Gómez</strong>
+                  <small>Hoy, 10:24</small>
+                </div>
+                <div class="triage-ex">
+                  Sentadilla en pared con fitball &middot; 9 reps válidas / 2 comp. &middot; ROM 84°–171°
+                </div>
+                <p class="triage-quote">
+                  &ldquo;Pinchazo debajo de la rótula al bajar de 90 grados en la segunda serie.&rdquo;
+                </p>
+                <div class="triage-actions">
+                  <button class="mini-btn" onclick="alert('Iría a /fisio/paciente/2')">Ver Gráfica ROM</button>
+                  <button class="btn btn-teal" style="padding: 0.38rem 0.8rem; font-size: 0.78rem" onclick="dismissAlert()">
+                    Marcar revisada
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Cartera Clínica con Buscador Instantáneo y Avatares -->
+            <section class="surface-box">
+              <div class="surface-head">
+                <h3>Mi Cartera Clínica</h3>
+                <span class="live-clinic-pill tabular" style="background: var(--teal-50); color: var(--teal-800); border-color: var(--teal-100)">
+                  24 activos
+                </span>
+              </div>
+
+              <div class="portfolio-search-bar">
+                <div class="search-input-wrap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input
+                    id="search-patient"
+                    type="search"
+                    class="search-input"
+                    placeholder="Filtrar paciente por nombre o correo..."
+                    oninput="filterPatients(this.value)"
+                  />
+                </div>
+              </div>
+
+              <ul class="portfolio-list" id="patient-ul">
+                <li class="portfolio-item" data-name="laura sanchez laura@correo.com">
+                  <div class="portfolio-person">
+                    <div class="avatar soft">LS</div>
+                    <div class="portfolio-meta">
+                      <strong>Laura Sánchez</strong>
+                      <span>laura@correo.com &middot; Pauta IA 3D activa</span>
+                    </div>
+                  </div>
+                  <div class="portfolio-mini-actions">
+                    <a href="#" class="mini-btn">Ficha</a>
+                    <a href="#" class="mini-btn">Pautar</a>
+                  </div>
+                </li>
+
+                <li class="portfolio-item" data-name="adrian gomez adri@gmail.com">
+                  <div class="portfolio-person">
+                    <div class="avatar soft">AG</div>
+                    <div class="portfolio-meta">
+                      <strong>Adrián Gómez</strong>
+                      <span>adri@gmail.com &middot; Pauta IA 3D activa</span>
+                    </div>
+                  </div>
+                  <div class="portfolio-mini-actions">
+                    <a href="#" class="mini-btn">Ficha</a>
+                    <a href="#" class="mini-btn">Pautar</a>
+                  </div>
+                </li>
+
+                <li class="portfolio-item" data-name="carlos ruiz carlos@correo.com">
+                  <div class="portfolio-person">
+                    <div class="avatar soft">CR</div>
+                    <div class="portfolio-meta">
+                      <strong>Carlos Ruiz</strong>
+                      <span>carlos@correo.com &middot; Valoración hombro</span>
+                    </div>
+                  </div>
+                  <div class="portfolio-mini-actions">
+                    <a href="#" class="mini-btn">Ficha</a>
+                    <a href="#" class="mini-btn">Pautar</a>
+                  </div>
+                </li>
+
+                <li class="portfolio-item" data-name="elena morales elena@correo.com">
+                  <div class="portfolio-person">
+                    <div class="avatar soft">EM</div>
+                    <div class="portfolio-meta">
+                      <strong>Elena Morales</strong>
+                      <span>elena@correo.com &middot; 2 rutinas activas</span>
+                    </div>
+                  </div>
+                  <div class="portfolio-mini-actions">
+                    <a href="#" class="mini-btn">Ficha</a>
+                    <a href="#" class="mini-btn">Pautar</a>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             VISTA 2: CALENDARIO MENSUAL / SEMANAL COMPLETO (A ANCHO ENTERO)
+             =============================================================== -->
+        <div id="view-calendario" class="hidden-view">
+          <section class="surface-box" style="padding: 1.5rem">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem">
+              <h3>Diciembre 2026 &middot; Vista Completa sin Apretar</h3>
+              <span style="font-size: 0.84rem; color: var(--ink-500)">
+                Aquí se renderiza tu <strong>react-big-calendar</strong> a 100% de anchura (Mes / Semana / Día).
+              </span>
+            </div>
+            <div style="height: 440px; border: 1px dashed var(--border-strong); border-radius: 10px; background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; color: var(--ink-500); font-size: 0.92rem">
+              [ Calendario interactivo a ancho completo — mucho más cómodo que encajonado en media pantalla ]
+            </div>
+          </section>
+        </div>
+
+        <!-- ===============================================================
+             VISTA 3: MÉTRICAS Y PULSO CLÍNICO (SIN ESTORBAR EN EL DÍA A DÍA)
+             =============================================================== -->
+        <div id="view-pulso" class="hidden-view tabular">
+          <div class="ledger-4">
+            <div class="ledger-cell">
+              <span>Consultas esta semana</span>
+              <strong>26</strong>
+              <small>92% asistencia</small>
+            </div>
+            <div class="ledger-cell">
+              <span>Cartera activa</span>
+              <strong>24</strong>
+              <small>18 entrenando con IA 3D</small>
+            </div>
+            <div class="ledger-cell">
+              <span>Precisión postural media</span>
+              <strong>91,4%</strong>
+              <small>En sesiones domiciliarias</small>
+            </div>
+            <div class="ledger-cell">
+              <span>Alertas EVA &ge; 7 pendientes</span>
+              <strong style="color: var(--danger-700)" id="metric-alert">1</strong>
+              <small>Tiempo respuesta &lt; 2h</small>
+            </div>
+          </div>
+
+          <section class="surface-box" style="padding: 1.5rem">
+            <h3 style="margin-bottom: 0.5rem">Volumen Semanal y Distribución de Consultas</h3>
+            <p style="font-size: 0.86rem; color: var(--ink-500)">
+              Aquí viven tus gráficas Recharts cuando quieres analizar carga semanal, dejando limpia la cabina diaria de consulta.
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- CAJÓN DESLIZANTE LATERAL SOAP (SLIDE-OVER SHEET) -->
+    <div class="drawer-backdrop" id="backdrop" onclick="closeSoap()"></div>
+    <aside class="soap-drawer" id="soap-drawer" aria-label="Editor clínico SOAP">
+      <div class="drawer-head">
+        <div>
+          <h3 id="drawer-patient" style="font-size: 1.12rem">Adrián Gómez</h3>
+          <span id="drawer-slot" class="tabular" style="font-size: 0.8rem; color: var(--ink-500)">
+            11:00 – 11:45 · Rehabilitación
+          </span>
+        </div>
+        <button class="btn btn-outline" style="padding: 4px 10px" onclick="closeSoap()">Cerrar</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="drawer-field">
+          <label>Estado de la asistencia</label>
+          <select>
+            <option>Confirmada</option>
+            <option selected>Completada (Asistió)</option>
+            <option>No asistió</option>
+            <option>Cancelada</option>
+          </select>
+        </div>
+
+        <div class="drawer-field">
+          <label>S &middot; Subjetivo (Síntomas que refiere el paciente)</label>
+          <textarea rows="2">Refiere molestia puntual subrotuliana (EVA 8) al superar los 90° de flexión en casa.</textarea>
+        </div>
+        <div class="drawer-field">
+          <label>O &middot; Objetivo (Exploración y telemetría 3D)</label>
+          <textarea rows="2">ROM activo sin dolor entre 100° y 175°. Buena estabilidad de tronco en vídeo.</textarea>
+        </div>
+        <div class="drawer-field">
+          <label>A &middot; Análisis (Valoración clínica)</label>
+          <textarea rows="2">Irritación tendinosa por exceso de profundidad en fase excéntrica.</textarea>
+        </div>
+        <div class="drawer-field">
+          <label>P &middot; Plan terapéutico</label>
+          <textarea rows="2">Ajustar regla motora 3D de sentadilla a rango seguro [95° – 120°] durante 7 días.</textarea>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn btn-outline" onclick="closeSoap()">Cancelar</button>
+        <button class="btn btn-teal" onclick="closeSoap()">Firmar y Guardar SOAP</button>
+      </div>
+    </aside>
+
+    <div class="preview-hint">
+      Interactivo: haz clic en <strong>cualquier cita</strong> (abre cajón SOAP lateral) o en las <strong>3 vistas de arriba</strong>
+    </div>
+
+    <script>
+      function switchView(viewId, btn) {
+        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['hoy', 'calendario', 'pulso'].forEach((v) => {
+          document.getElementById('view-' + v).classList.toggle('hidden-view', v !== viewId);
+        });
+      }
+
+      function openSoap(patient, slot) {
+        document.getElementById('drawer-patient').textContent = patient;
+        document.getElementById('drawer-slot').textContent = slot;
+        document.getElementById('backdrop').classList.add('open');
+        document.getElementById('soap-drawer').classList.add('open');
+      }
+
+      function closeSoap() {
+        document.getElementById('backdrop').classList.remove('open');
+        document.getElementById('soap-drawer').classList.remove('open');
+      }
+
+      function dismissAlert() {
+        const box = document.getElementById('triage-box');
+        box.style.opacity = '0';
+        box.style.transform = 'scale(0.98)';
+        setTimeout(() => {
+          box.style.display = 'none';
+          document.getElementById('sidebar-badge').style.display = 'none';
+          document.getElementById('metric-alert').textContent = '0';
+          document.getElementById('metric-alert').style.color = 'var(--ink-900)';
+        }, 180);
+      }
+
+      function filterPatients(q) {
+        const term = q.toLowerCase().trim();
+        document.querySelectorAll('#patient-ul .portfolio-item').forEach((li) => {
+          li.style.display = li.dataset.name.includes(term) ? 'flex' : 'none';
+        });
+      }
+    </script>
+  </body>
+</html>

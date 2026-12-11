@@ -209,6 +209,57 @@ class FisioRepository {
     });
   }
 
+  static async listarMisAlertasClinicas(fisioterapeutaId, { incluirRevisadas = false } = {}) {
+    const misVinculos = await PacienteFisio.findAll({
+      where: { fisioterapeutaId, activo: true },
+      attributes: ['pacienteId']
+    });
+    const misPacientesIds = misVinculos.map((v) => v.pacienteId);
+    if (misPacientesIds.length === 0) {
+      return [];
+    }
+
+    const whereClause = {
+      pacienteId: { [Op.in]: misPacientesIds },
+      dolorEva: { [Op.gte]: 7 }
+    };
+    if (!incluirRevisadas) {
+      whereClause.alertaRevisada = false;
+    }
+
+    return Resultado.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: Usuario,
+          as: 'paciente',
+          attributes: ['id', 'nombre', 'email']
+        },
+        {
+          model: Ejercicio,
+          attributes: ['id', 'nombreEjercicio', 'series', 'repeticiones', 'rutinaId']
+        }
+      ],
+      order: [['fecha', 'DESC']]
+    });
+  }
+
+  static async obtenerResultadoPorId(resultadoId) {
+    return Resultado.findByPk(resultadoId, {
+      include: [
+        {
+          model: Usuario,
+          as: 'paciente',
+          attributes: ['id', 'nombre', 'email']
+        },
+        {
+          model: Ejercicio,
+          attributes: ['id', 'nombreEjercicio']
+        }
+      ]
+    });
+  }
+
   static async obtenerHorario(fisioterapeutaId) {
     return Disponibilidad.findAll({
       where: { fisioterapeutaId },

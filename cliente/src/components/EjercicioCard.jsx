@@ -1,24 +1,23 @@
 import React from 'react';
-import './EjercicioCard.css';
+import ExerciseMedia from './ExerciseMedia';
 
 const EjercicioCard = ({ ejercicio, children }) => {
   const tieneReglasIA =
     (Array.isArray(ejercicio.reglasPostura) && ejercicio.reglasPostura.length > 0) ||
-    Boolean(ejercicio.reglasPostura?.reglaMotora);
+    Boolean(ejercicio.reglasPostura?.reglaMotora) ||
+    (Array.isArray(ejercicio.reglasPostura?.reglasSeguridad) &&
+      ejercicio.reglasPostura.reglasSeguridad.length > 0);
 
   const esOficial = ejercicio.esOficial ?? ejercicio.fisioterapeutaId === null;
 
   return (
     <div className="card-ejercicio">
       <div className="card-imagen-container">
-        <img
-          src={ejercicio.videoUrl || 'https://placehold.co/300x200/E6F4F4/008080?text=FisioFit'}
+        <ExerciseMedia
+          src={ejercicio.videoUrl}
           alt={ejercicio.nombre}
-          loading="lazy"
+          variant="card"
           className="card-imagen"
-          onError={(e) => {
-            e.target.src = 'https://placehold.co/300x200/E6F4F4/008080?text=Sin+Vista';
-          }}
         />
 
         <span className={`card-origen-badge ${esOficial ? 'oficial' : 'propio'}`}>

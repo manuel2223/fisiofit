@@ -190,7 +190,7 @@ function esReglaTronco(articulacion = '', puntos = []) {
   );
 }
 
-function resolverKeypointsRegla(keypoints, regla, minScore = 0.42) {
+function resolverKeypointsRegla(keypoints, regla, { minScore = 0.42, ladoPrevio = null } = {}) {
   const dict = ARTICULACIONES_BIOMECANICAS[regla.articulacion];
   const nombresPrimarios = regla.puntos || dict?.puntos || [];
   const nombresEspejo = dict?.espejo || null;
@@ -201,27 +201,57 @@ function resolverKeypointsRegla(keypoints, regla, minScore = 0.42) {
     if (encontrados.some((k) => !k || (typeof k.score === 'number' && k.score < minScore))) {
       return null;
     }
-    const scoreMedio =
-      encontrados.reduce((acc, k) => acc + (typeof k.score === 'number' ? k.score : 1), 0) /
-      encontrados.length;
-    return { puntos: encontrados, nombres, scoreMedio };
+
+    const scores = encontrados.map((k) => (typeof k.score === 'number' ? k.score : 1));
+    const scoreMedio = scores.reduce((acc, s) => acc + s, 0) / scores.length;
+    const scoreMin = Math.min(...scores);
+    // Penaliza de inmediato si cualquier articulación individual (ej. rodilla trasera) empieza a ocultarse
+    const scoreEfectivo = 0.5 * scoreMedio + 0.5 * scoreMin;
+
+    // En worldLandmarks de MediaPipe (metros centrados en pelvis), Z negativo = más cerca de la cámara
+    const puntosConZ = encontrados.filter((k) => k.world && typeof k.world.z === 'number');
+    const zMedioRaw =
+      puntosConZ.length > 0
+        ? puntosConZ.reduce((acc, k) => acc + k.world.z, 0) / puntosConZ.length
+        : 0;
+    const zMedio = Math.max(-0.6, Math.min(0.6, zMedioRaw));
+
+    // Combina visibilidad y cercanía física real a cámara (-zMedio) para no medir nunca la extremidad tapada detrás
+    const indiceCalidad = scoreEfectivo + -zMedio * 1.4;
+
+    return { puntos: encontrados, nombres, scoreMedio, scoreMin, zMedio, indiceCalidad };
   };
 
   const gPrimario = buscarGrupo(nombresPrimarios);
   if (regla.permitirEspejo === false || !nombresEspejo) {
-    return gPrimario;
+    return gPrimario ? { ...gPrimario, lado: 'primario' } : null;
   }
 
   const gEspejo = buscarGrupo(nombresEspejo);
   if (gPrimario && gEspejo) {
-    return gEspejo.scoreMedio > gPrimario.scoreMedio + 0.18 ? gEspejo : gPrimario;
+    const HISTERESIS = 0.045;
+    const calPrim = gPrimario.indiceCalidad + (ladoPrevio === 'primario' ? HISTERESIS : 0);
+    const calEsp = gEspejo.indiceCalidad + (ladoPrevio === 'espejo' ? HISTERESIS : 0);
+
+    return calEsp > calPrim
+      ? { ...gEspejo, lado: 'espejo' }
+      : { ...gPrimario, lado: 'primario' };
   }
-  return gPrimario || gEspejo;
+
+  if (gPrimario) return { ...gPrimario, lado: 'primario' };
+  if (gEspejo) return { ...gEspejo, lado: 'espejo' };
+  return null;
 }
 
-function medirRegla(keypoints, regla) {
-  const grupo = resolverKeypointsRegla(keypoints, regla);
+function medirRegla(keypoints, regla, ladosActivosMap = null, claveRegla = '') {
+  const ladoPrevio = ladosActivosMap && claveRegla ? ladosActivosMap.get(claveRegla) || null : null;
+  const grupo = resolverKeypointsRegla(keypoints, regla, { ladoPrevio });
   if (!grupo) return null;
+
+  const cambioDeLado = Boolean(ladoPrevio && ladoPrevio !== grupo.lado);
+  if (ladosActivosMap && claveRegla) {
+    ladosActivosMap.set(claveRegla, grupo.lado);
+  }
 
   const tronco = esReglaTronco(regla.articulacion, grupo.nombres);
   if (tronco) {
@@ -229,6 +259,8 @@ function medirRegla(keypoints, regla) {
     return {
       angulo,
       esTronco: true,
+      lado: grupo.lado,
+      cambioDeLado,
       nombresActivos: [grupo.nombres[0], grupo.nombres[1], 'vertical'],
       verticeName: grupo.nombres[1]
     };
@@ -238,6 +270,8 @@ function medirRegla(keypoints, regla) {
   return {
     angulo,
     esTronco: false,
+    lado: grupo.lado,
+    cambioDeLado,
     nombresActivos: [grupo.nombres[0], grupo.nombres[1], grupo.nombres[2]],
     verticeName: grupo.nombres[1]
   };
@@ -275,8 +309,10 @@ export class BiomechanicalSessionEngine {
     this.repeticionesIncorrectas = 0;
 
     this.anguloActual = null;
+    this.ultimoAnguloContinuo = null;
     this.anguloMinAlcanzado = null;
     this.anguloMaxAlcanzado = null;
+    this.ladosActivos = new Map();
 
     this.framesEvaluados = 0;
     this.framesPosturaCorrecta = 0;
@@ -370,8 +406,9 @@ export class BiomechanicalSessionEngine {
     }
 
     // 2. Evaluar todas las Reglas Posturales de Seguridad (o reglas v1 clásicas)
-    for (const reglaSeg of this.esquema.reglasSeguridad) {
-      const med = medirRegla(keypoints, reglaSeg);
+    for (let idx = 0; idx < this.esquema.reglasSeguridad.length; idx += 1) {
+      const reglaSeg = this.esquema.reglasSeguridad[idx];
+      const med = medirRegla(keypoints, reglaSeg, this.ladosActivos, `seg_${idx}`);
       if (med) {
         const [minS, maxS] = reglaSeg.rangoCorrecto;
         const cumple = med.angulo >= minS && med.angulo <= maxS;
@@ -393,6 +430,7 @@ export class BiomechanicalSessionEngine {
           verticeName: med.verticeName,
           anguloRedondeado: Math.round(med.angulo),
           rangoObjetivo: reglaSeg.rangoCorrecto,
+          enRangoGuia: cumple,
           cumple
         });
       }
@@ -421,7 +459,7 @@ export class BiomechanicalSessionEngine {
 
     // 3. Evaluar Regla Motora (Conteo de Repeticiones y Series con FSM)
     const motora = this.esquema.reglaMotora;
-    const medMotora = medirRegla(keypoints, motora);
+    const medMotora = medirRegla(keypoints, motora, this.ladosActivos, 'motora');
 
     if (!medMotora) {
       return {
@@ -434,7 +472,16 @@ export class BiomechanicalSessionEngine {
       };
     }
 
-    const ang = medMotora.angulo;
+    // Suavizado de relevo bilateral (1 fotograma) cuando el paciente cruza el plano frontal y cambia de extremidad activa
+    let ang = medMotora.angulo;
+    if (
+      medMotora.cambioDeLado &&
+      this.ultimoAnguloContinuo !== null &&
+      Math.abs(ang - this.ultimoAnguloContinuo) <= 14
+    ) {
+      ang = 0.5 * this.ultimoAnguloContinuo + 0.5 * ang;
+    }
+    this.ultimoAnguloContinuo = ang;
     this.anguloActual = Math.round(ang);
     this._registrarRom(ang);
 
@@ -579,6 +626,7 @@ export class BiomechanicalSessionEngine {
       verticeName: medMotora.verticeName,
       anguloRedondeado: Math.round(ang),
       rangoObjetivo: rangoGuiaVisual,
+      enRangoGuia: dentroDeRango(ang, rangoGuiaVisual, 3),
       cumple: seguridadOk
     });
 

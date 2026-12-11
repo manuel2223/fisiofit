@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './LoginPage.css';
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -31,42 +31,55 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-form tarjeta">
-        <h2>Recuperar Contraseña</h2>
+    <div className="auth-shell">
+      <div className="auth-card">
+        <header className="auth-header">
+          <h1>Recuperar contraseña</h1>
+          <p>
+            Te enviaremos un enlace temporal cifrado para restablecer tu clave sin necesitar la
+            anterior.
+          </p>
+        </header>
 
         {enviado ? (
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ color: 'var(--color-texto-secundario)', marginBottom: '1.5rem' }}>
-              Si <strong>{email}</strong> corresponde a una cuenta activa, te hemos enviado un correo con un enlace válido durante <strong>30 minutos</strong> para crear una nueva contraseña.
-            </p>
-            <Link to="/login" className="boton-primario" style={{ width: '100%' }}>
-              Volver a Iniciar Sesión
+          <div>
+            <div
+              className="security-confirm-box"
+              style={{ display: 'flex', gap: '0.65rem', alignItems: 'flex-start' }}
+            >
+              <CheckCircle2
+                size={20}
+                color="var(--color-principal)"
+                style={{ flexShrink: 0, marginTop: '2px' }}
+              />
+              <span style={{ fontSize: '0.88rem', lineHeight: 1.5 }}>
+                Si <strong>{email}</strong> pertenece a una cuenta activa, recibirás un enlace
+                válido durante <strong>30 minutos</strong> en tu bandeja de entrada.
+              </span>
+            </div>
+            <Link to="/login" className="boton-primario btn-block">
+              Volver a iniciar sesión
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
-            <p style={{ color: 'var(--color-texto-secundario)', fontSize: '0.93rem', marginBottom: '1.25rem' }}>
-              Introduce tu correo electrónico y te enviaremos un enlace seguro para elegir una nueva contraseña sin necesitar la anterior.
-            </p>
-
             <div className="form-grupo">
-              <label htmlFor="email-recuperacion">Email de tu cuenta</label>
+              <label htmlFor="email-recuperacion">Correo electrónico de tu cuenta</label>
               <input
                 type="email"
                 id="email-recuperacion"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="tuemail@ejemplo.com"
+                placeholder="nombre@correo.com"
               />
             </div>
 
-            <button type="submit" className="boton-primario" disabled={cargando}>
-              {cargando ? 'Enviando...' : 'Enviar enlace de recuperación'}
+            <button type="submit" className="boton-primario btn-block" disabled={cargando}>
+              {cargando ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
             </button>
 
-            <p className="link-registro">
+            <p className="auth-footer-note">
               <Link to="/login">Volver al inicio de sesión</Link>
             </p>
           </form>

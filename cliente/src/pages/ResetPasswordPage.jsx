@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
-import './LoginPage.css';
 
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -43,16 +42,25 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="login-container">
-      <form className="login-form tarjeta" onSubmit={handleSubmit} noValidate>
-        <h2>Nueva Contraseña</h2>
+    <div className="auth-shell">
+      <form className="auth-card" onSubmit={handleSubmit} noValidate>
+        <header className="auth-header">
+          <h1>Definir nueva contraseña</h1>
+          <p>Elige una clave segura de al menos 8 caracteres para restablecer tu acceso.</p>
+        </header>
 
         {!token ? (
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ color: 'var(--color-peligro)', marginBottom: '1.25rem' }}>
-              El enlace no contiene un token válido. Solicita uno nuevo.
+          <div>
+            <p
+              style={{
+                color: 'var(--color-peligro)',
+                fontSize: '0.9rem',
+                marginBottom: '1.2rem'
+              }}
+            >
+              El enlace no contiene un token de seguridad válido o está incompleto.
             </p>
-            <Link to="/olvide-password" className="boton-secundario" style={{ width: '100%' }}>
+            <Link to="/olvide-password" className="boton-secundario btn-block">
               Solicitar nuevo enlace
             </Link>
           </div>
@@ -80,8 +88,8 @@ function ResetPasswordPage() {
               />
             </div>
 
-            <button type="submit" className="boton-primario" disabled={guardando}>
-              {guardando ? 'Guardando...' : 'Guardar contraseña'}
+            <button type="submit" className="boton-primario btn-block" disabled={guardando}>
+              {guardando ? 'Guardando...' : 'Actualizar contraseña'}
             </button>
           </>
         )}

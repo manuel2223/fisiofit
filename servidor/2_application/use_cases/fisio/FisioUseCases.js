@@ -72,6 +72,39 @@ class FisioUseCases {
     return RutinaRepository.obtenerRutinasDePaciente(pacienteId);
   }
 
+  static async listarMisAlertas({ fisioterapeutaId, incluirRevisadas = false }) {
+    return FisioRepository.listarMisAlertasClinicas(fisioterapeutaId, { incluirRevisadas });
+  }
+
+  static async marcarAlertaRevisada({ fisioterapeutaId, resultadoId, ip }) {
+    const resultado = await FisioRepository.obtenerResultadoPorId(resultadoId);
+    if (!resultado) {
+      throw new AppError('Alerta clínica no encontrada.', 404);
+    }
+
+    await this.verificarCartera(fisioterapeutaId, resultado.pacienteId);
+
+    if (!resultado.alertaRevisada) {
+      resultado.alertaRevisada = true;
+      await resultado.save();
+
+      await AuditService.registrar({
+        actorId: fisioterapeutaId,
+        actorRol: 'fisioterapeuta',
+        accion: 'FISIO_REVIEW_PAIN_ALERT',
+        entidad: 'Resultado',
+        entidadId: resultado.id,
+        detalles: {
+          pacienteId: resultado.pacienteId,
+          dolorEva: resultado.dolorEva
+        },
+        ip
+      });
+    }
+
+    return resultado;
+  }
+
   static async eliminarRutina({ fisioterapeutaId, rutinaId, ip }) {
     const rutina = await Rutina.findByPk(rutinaId);
     if (!rutina) {

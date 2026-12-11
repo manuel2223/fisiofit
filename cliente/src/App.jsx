@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
+import { Toaster } from 'react-hot-toast';
+import AppShell from './components/AppShell';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegistroPage from './pages/RegistroPage';
@@ -10,9 +10,8 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import RutaProtegida from './components/RutaProtegida';
 import RutaProtegidaFisio from './components/RutaProtegidaFisio';
 import RutaProtegidaAdmin from './components/RutaProtegidaAdmin';
-import { Toaster } from 'react-hot-toast';
 
-// Carga diferida (Code Splitting) para que la portada y el login no descarguen IA ni gráficas pesadas
+// Carga diferida (Code Splitting) para mantener el bundle inicial ligero
 const ReservarCitaPage = lazy(() => import('./pages/ReservarCitaPage'));
 const MisRutinasPage = lazy(() => import('./pages/MisRutinasPage'));
 const MiCuentaPage = lazy(() => import('./pages/MiCuentaPage'));
@@ -26,8 +25,19 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 
 function FallbackCargaVista() {
   return (
-    <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--color-texto-secundario)' }}>
-      Cargando módulo...
+    <div
+      style={{
+        maxWidth: '1140px',
+        margin: '2.5rem auto',
+        padding: '0 1.5rem',
+        display: 'grid',
+        gap: '1rem'
+      }}
+      aria-busy="true"
+      aria-label="Cargando sección"
+    >
+      <div className="skeleton-block" style={{ height: '38px', width: '280px' }} />
+      <div className="skeleton-block" style={{ height: '180px', width: '100%' }} />
     </div>
   );
 }
@@ -36,8 +46,7 @@ function App() {
   return (
     <div className="App">
       <Toaster position="top-center" reverseOrder={false} />
-      <Navbar />
-      <main style={{ minHeight: '80vh' }}>
+      <AppShell>
         <Suspense fallback={<FallbackCargaVista />}>
           <Routes>
             {/* Rutas Públicas */}
@@ -70,8 +79,7 @@ function App() {
             </Route>
           </Routes>
         </Suspense>
-      </main>
-      <Footer />
+      </AppShell>
     </div>
   );
 }

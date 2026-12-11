@@ -34,9 +34,13 @@ export function calculateAngle2D(a, b, c) {
 }
 
 /**
- * Ángulo anatómico en el espacio 3D (R^3) con vértice en `b` entre los vectores BA y BC.
- * Invariante a cualquier rotación (yaw/pitch/roll) del paciente frente a la cámara.
- * Si los puntos carecen de coordenada Z métrica, cae limpiamente a calculateAngle2D.
+ * Ángulo anatómico en el espacio 3D (R^3) con vértice en `b` entre los vectores BA y BC,
+ * con estabilización planar métrica guiada por índice de escorzo (foreshortening ratio):
+ * - Cuando los segmentos tienen desplazamiento real en profundidad Z (rhoMin <= 0.93, ej. sentadilla
+ *   vista en diagonal o de frente): usa 100% geometría vectorial 3D pura (invariante a la rotación).
+ * - Cuando ambos segmentos están contenidos >93% en el plano métrico XY de cámara (rhoMin > 0.93, ej.
+ *   pierna extendida en bipedestación o perfil lateral puro): atenúa suavemente las pequeñas desviaciones
+ *   espurias de profundidad Z monocular usando la proyección métrica XY (pA, pB, pC).
  */
 export function calculateAngle3D(a, b, c) {
   const pA = extract3D(a);
@@ -64,7 +68,23 @@ export function calculateAngle3D(a, b, c) {
 
   const dot = ux * vx + uy * vy + uz * vz;
   const cosTheta = clamp(dot / (normU * normV), -1.0, 1.0);
-  return (Math.acos(cosTheta) * 180.0) / Math.PI;
+  const angle3D = (Math.acos(cosTheta) * 180.0) / Math.PI;
+
+  const rhoU = Math.hypot(ux, uy) / normU;
+  const rhoV = Math.hypot(vx, vy) / normV;
+  const rhoMin = Math.min(rhoU, rhoV);
+
+  // Solo amortigua ruido Z residual cuando ambos huesos yacen casi por completo en el plano XY
+  // y la diferencia con el plano XY es ruido monocular moderado (< 28º), nunca una flexión real en Z
+  if (rhoMin > 0.93) {
+    const anglePlanarXY = calculateAngle2D(pA, pB, pC);
+    if (Math.abs(anglePlanarXY - angle3D) < 28.0) {
+      const pesoPlanar = clamp((rhoMin - 0.93) / 0.06, 0.0, 0.7);
+      return anglePlanarXY * pesoPlanar + angle3D * (1.0 - pesoPlanar);
+    }
+  }
+
+  return angle3D;
 }
 
 // Alias retrocompatible que usa 3D automáticamente cuando está disponible

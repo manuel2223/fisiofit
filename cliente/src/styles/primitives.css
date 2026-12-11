@@ -1,0 +1,756 @@
+/* =========================================================================
+   PRIMITIVAS COMPARTIDAS DEL SISTEMA DE DISEÑO CLÍNICO FISIOFIT 2.0
+   Unifica botones, contenedores, cabeceras, formularios, auth, rutinas,
+   estados vacíos, badges y notificaciones sin colisiones globales.
+   ========================================================================= */
+
+/* === CONTENEDORES DE PÁGINA UNIFICADOS === */
+
+.page-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2.15rem 1.5rem 3.25rem;
+}
+
+.page-shell-wide {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 2rem 1.75rem 3.25rem;
+}
+
+.page-shell-narrow {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2.15rem 1.5rem 3.25rem;
+}
+
+/* === BOTONES CON JERARQUÍA CLÍNICA (Teal #008080 primario + Menta #88D498 acento) === */
+
+.boton-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-principal);
+  color: #FFFFFF;
+  border: 1px solid var(--color-principal);
+  padding: 0.68rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.93rem;
+  font-weight: 600;
+  border-radius: var(--radio-base);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 140ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-primario:hover:not(:disabled) {
+    background-color: var(--color-principal-hover);
+    border-color: var(--color-principal-hover);
+  }
+}
+
+.boton-primario:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.boton-primario:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.boton-acento {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-acento);
+  color: var(--color-acento-texto);
+  border: 1px solid transparent;
+  padding: 0.68rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.93rem;
+  font-weight: 700;
+  border-radius: var(--radio-base);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-acento:hover:not(:disabled) {
+    background-color: var(--color-acento-hover);
+  }
+}
+
+.boton-acento:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde-fuerte);
+  padding: 0.66rem 1.2rem;
+  font-family: var(--font-sans);
+  font-size: 0.93rem;
+  font-weight: 600;
+  border-radius: var(--radio-base);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-secundario:hover:not(:disabled) {
+    background-color: var(--color-principal-suave);
+    border-color: var(--color-principal);
+    color: var(--color-principal-hover);
+  }
+}
+
+.boton-secundario:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.boton-peligro-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: transparent;
+  color: var(--color-peligro);
+  border: 1px solid #F8B4B4;
+  padding: 0.52rem 0.95rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-peligro-outline:hover:not(:disabled) {
+    background-color: var(--color-peligro-suave);
+    border-color: var(--color-peligro);
+  }
+}
+
+.boton-peligro-outline:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* === SUPERFICIES Y PANELES === */
+
+.tarjeta {
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.5rem;
+  box-shadow: var(--sombra-suave);
+}
+
+.panel-clinico {
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+  box-shadow: var(--sombra-suave);
+}
+
+.panel-clinico-head {
+  padding: 1.05rem 1.4rem;
+  border-bottom: 1px solid var(--color-borde);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.panel-clinico-head h2,
+.panel-clinico-head h3 {
+  font-size: 1.04rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.panel-clinico-body {
+  padding: 1.4rem;
+}
+
+/* === CABECERA ESTÁNDAR DE PÁGINA === */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.65rem;
+}
+
+.page-header h1,
+.page-header h2 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  margin-bottom: 0.25rem;
+  text-align: left;
+}
+
+.page-subtitle {
+  font-size: 0.92rem;
+  color: var(--color-texto-secundario);
+  max-width: 68ch;
+}
+
+/* === CONTROLES DE FORMULARIO UNIFICADOS === */
+
+.form-grupo {
+  margin-bottom: 1.05rem;
+}
+
+.form-grupo label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  margin-bottom: 0.38rem;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.38rem;
+}
+
+.form-label-row label {
+  margin-bottom: 0;
+}
+
+.form-inline-link {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-principal);
+  text-decoration: none;
+}
+
+.form-inline-link:hover {
+  text-decoration: underline;
+}
+
+.form-grupo input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.form-grupo select,
+.form-grupo textarea {
+  width: 100%;
+  padding: 0.66rem 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  color: var(--color-texto);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-base);
+  transition:
+    border-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+
+.form-grupo input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+.form-grupo select:focus,
+.form-grupo textarea:focus {
+  outline: none;
+  border-color: var(--color-principal);
+  box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.14);
+}
+
+.input-error {
+  border-color: var(--color-peligro) !important;
+  background-color: var(--color-peligro-suave) !important;
+}
+
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--color-borde);
+  margin: 1.35rem 0;
+}
+
+/* === VISTAS DE AUTENTICACIÓN (LOGIN, REGISTRO, RECUPERACIÓN) === */
+
+.auth-shell {
+  min-height: calc(100vh - 180px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2.75rem 1.25rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  padding: 2.15rem 2.1rem;
+  box-shadow: var(--sombra-suave);
+}
+
+.auth-card.auth-card-wide {
+  max-width: 520px;
+}
+
+.auth-header {
+  margin-bottom: 1.5rem;
+}
+
+.auth-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  margin-bottom: 0.35rem;
+}
+
+.auth-header p {
+  font-size: 0.9rem;
+  color: var(--color-texto-secundario);
+  line-height: 1.5;
+}
+
+.rgpd-consent-box {
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-base);
+  padding: 0.85rem 0.95rem;
+  margin-bottom: 1.2rem;
+}
+
+.rgpd-consent-box.error {
+  border-color: var(--color-peligro);
+  background-color: var(--color-peligro-suave);
+}
+
+.rgpd-consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+}
+
+.rgpd-consent-label input[type='checkbox'] {
+  margin-top: 0.2rem;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: var(--color-principal);
+}
+
+.auth-footer-note {
+  text-align: center;
+  margin-top: 1.35rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--color-borde);
+  font-size: 0.88rem;
+  color: var(--color-texto-secundario);
+}
+
+.auth-footer-note a {
+  color: var(--color-principal);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-footer-note a:hover {
+  text-decoration: underline;
+}
+
+/* === HOJA DE PAUTA CLÍNICA (MIS RUTINAS — SIN TARJETAS ANIDADAS) === */
+
+.routines-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.routine-sheet {
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+  box-shadow: var(--sombra-suave);
+}
+
+.routine-sheet-header {
+  padding: 1.15rem 1.45rem;
+  background-color: #FAFDFD;
+  border-bottom: 1px solid var(--color-borde);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.routine-sheet-title h3 {
+  font-size: 1.14rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  margin-bottom: 0.18rem;
+}
+
+.routine-sheet-author {
+  font-size: 0.83rem;
+  color: var(--color-texto-secundario);
+}
+
+.routine-ledger-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.routine-exercise-row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.15rem 1.45rem;
+  border-bottom: 1px solid var(--color-borde);
+  transition: background-color 150ms var(--ease-out);
+}
+
+.routine-exercise-row:last-child {
+  border-bottom: none;
+}
+
+.routine-exercise-row:hover {
+  background-color: #F9FCFC;
+}
+
+.routine-media-frame {
+  width: 168px;
+  height: 106px;
+  border-radius: var(--radio-sm);
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-fondo);
+}
+
+.routine-media-asset {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  display: block;
+}
+
+.routine-media-asset.es-video-mp4 {
+  object-fit: cover;
+  mix-blend-mode: normal;
+  background-color: #0E1D1D;
+}
+
+.routine-exercise-body h4 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+  color: var(--color-texto);
+}
+
+.routine-exercise-cues {
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: var(--color-texto-secundario);
+  margin-bottom: 0.65rem;
+  max-width: 68ch;
+}
+
+.routine-dosage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.dosage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.dosage-pill svg {
+  color: var(--color-principal);
+}
+
+@media (max-width: 760px) {
+  .routine-exercise-row {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .routine-media-frame {
+    width: 100%;
+    height: 185px;
+  }
+
+  .routine-exercise-cta .boton-primario {
+    width: 100%;
+  }
+}
+
+/* === PERFIL Y LIBRO DE CITAS DEL PACIENTE (MI CUENTA) === */
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.account-layout.single-col {
+  max-width: 600px;
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 900px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.security-confirm-box {
+  background-color: var(--color-principal-suave);
+  border: 1px solid var(--color-principal-borde);
+  border-radius: var(--radio-base);
+  padding: 0.95rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.appointments-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.appointment-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.4rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.appointment-row:last-child {
+  border-bottom: none;
+}
+
+.appointment-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.appointment-date {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  text-transform: capitalize;
+}
+
+.appointment-meta {
+  font-size: 0.83rem;
+  color: var(--color-texto-secundario);
+}
+
+.appointment-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* === CÁPSULAS Y ESTADOS SEMÁNTICOS === */
+
+.mint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: var(--color-acento-suave);
+  color: var(--color-acento-texto);
+  border: 1px solid #BFE8C8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.teal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: var(--color-principal-suave);
+  color: var(--color-principal-oscuro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.status-pill.confirmada {
+  background-color: var(--color-principal-suave);
+  color: var(--color-principal-hover);
+}
+
+.status-pill.completada {
+  background-color: var(--color-exito-suave);
+  color: var(--color-exito);
+}
+
+.status-pill.pendiente {
+  background-color: var(--color-aviso-suave);
+  color: var(--color-aviso);
+}
+
+.status-pill.cancelada,
+.status-pill.no_asistio {
+  background-color: var(--color-peligro-suave);
+  color: var(--color-peligro);
+}
+
+/* === ESTADOS VACÍOS Y TOASTS DE CONFIRMACIÓN === */
+
+.empty-state-box {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+}
+
+.empty-state-box h3 {
+  font-size: 1.08rem;
+  margin-bottom: 0.35rem;
+}
+
+.empty-state-box p {
+  font-size: 0.9rem;
+  color: var(--color-texto-secundario);
+  max-width: 48ch;
+  margin: 0 auto 1.15rem;
+}
+
+.toast-confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.toast-confirmacion p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.toast-botones {
+  display: flex;
+  gap: 0.55rem;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+}
+
+.btn-toast-confirmar {
+  background-color: var(--color-peligro);
+  color: #FFFFFF;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.btn-toast-cancelar {
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde-fuerte);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* === ESTADOS DE CARGA SKELETON === */
+
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, #E8EFEF 0%, #F1F6F6 50%, #E8EFEF 100%);
+  border-radius: var(--radio-base);
+  animation: shimmerPulse 1.5s ease-in-out infinite;
+}

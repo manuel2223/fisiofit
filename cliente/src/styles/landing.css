@@ -1,0 +1,296 @@
+/* =========================================================================
+   PORTADA CLÍNICA FISIOFIT (Persuade Surface — Cero AI-Slop)
+   ========================================================================= */
+
+.landing-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.75rem 1.5rem 2rem;
+}
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 3rem;
+  align-items: center;
+  padding: 1.25rem 0 3.5rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.landing-hero-copy h1 {
+  font-size: clamp(2.05rem, 3.4vw, 2.95rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  color: var(--color-texto);
+  margin-bottom: 1.15rem;
+  text-wrap: balance;
+}
+
+.landing-hero-highlight {
+  color: var(--color-principal);
+}
+
+.landing-lead {
+  font-size: 1.06rem;
+  line-height: 1.62;
+  color: var(--color-texto-secundario);
+  max-width: 56ch;
+  margin-bottom: 1.75rem;
+}
+
+.landing-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+
+.landing-guarantees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.35rem;
+  list-style: none;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--color-texto-secundario);
+}
+
+.landing-guarantees li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.landing-guarantees svg {
+  color: var(--color-principal);
+  flex-shrink: 0;
+}
+
+/* ARTEFACTO VISUAL DEL PRODUCTO: VISOR BIOMECÁNICO 3D */
+
+.biomech-showcase {
+  background-color: #0E1C1E;
+  border: 1px solid #20373A;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--sombra-media);
+  color: #FFFFFF;
+}
+
+.biomech-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: #132528;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 0.76rem;
+}
+
+.biomech-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: #DCECEC;
+}
+
+.biomech-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--color-acento);
+}
+
+.biomech-wasm-tag {
+  background-color: rgba(136, 212, 152, 0.16);
+  color: var(--color-acento);
+  border: 1px solid rgba(136, 212, 152, 0.35);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.7rem;
+}
+
+.biomech-stage {
+  position: relative;
+  padding: 1.15rem 1.25rem 0.9rem;
+  background: radial-gradient(circle at 55% 45%, #173336 0%, #0E1C1E 75%);
+}
+
+.biomech-svg {
+  width: 100%;
+  height: 230px;
+  display: block;
+}
+
+.biomech-metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: #122325;
+}
+
+.biomech-metric {
+  padding: 0.75rem 0.95rem;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.biomech-metric:last-child {
+  border-right: none;
+}
+
+.biomech-metric span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8CA8AA;
+  margin-bottom: 0.15rem;
+}
+
+.biomech-metric strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: #FFFFFF;
+}
+
+.biomech-metric strong.ok {
+  color: var(--color-acento);
+}
+
+/* BLOQUE ASIMÉTRICO DE CONTINUIDAD ASISTENCIAL (CONSULTA <-> DOMICILIO) */
+
+.continuity-section {
+  padding: 3.25rem 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.continuity-header {
+  max-width: 64ch;
+  margin-bottom: 2rem;
+}
+
+.continuity-header h2 {
+  font-size: 1.7rem;
+  margin-bottom: 0.5rem;
+}
+
+.continuity-header p {
+  color: var(--color-texto-secundario);
+  font-size: 0.98rem;
+}
+
+.continuity-ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+}
+
+.continuity-column {
+  padding: 2rem;
+}
+
+.continuity-column:first-child {
+  border-right: 1px solid var(--color-borde);
+}
+
+.continuity-column-tint {
+  background-color: #F9FCFC;
+}
+
+.continuity-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.continuity-col-head h3 {
+  font-size: 1.18rem;
+}
+
+.continuity-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  margin-top: 1.15rem;
+}
+
+.continuity-list li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.continuity-list svg {
+  color: var(--color-principal);
+  margin-top: 2px;
+}
+
+.continuity-list strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--color-texto);
+  margin-bottom: 0.15rem;
+}
+
+.continuity-list span {
+  font-size: 0.86rem;
+  color: var(--color-texto-secundario);
+  line-height: 1.5;
+}
+
+/* BANDA DE PRIVACIDAD Y CONVERSIÓN FINAL */
+
+.privacy-cta-band {
+  margin-top: 2.75rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  padding: 1.85rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.privacy-cta-copy {
+  max-width: 62ch;
+}
+
+.privacy-cta-copy h2 {
+  font-size: 1.28rem;
+  margin-bottom: 0.35rem;
+}
+
+.privacy-cta-copy p {
+  font-size: 0.9rem;
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 920px) {
+  .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .continuity-ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .continuity-column:first-child {
+    border-right: none;
+    border-bottom: 1px solid var(--color-borde);
+  }
+}
